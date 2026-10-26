@@ -1,0 +1,73 @@
+# DistRealms
+
+A real-time strategy game inspired by distributed systems.
+
+The first iteration is a world generator and map viewer. Match rules, AI, and online
+multiplayer are planned; there is no turn-based or hotseat mode.
+
+## Run
+
+Requires Python 3.11 or newer. From the project folder in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe main.py
+```
+
+Use a particular seed or map size:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --seed 42 --radius 9 --players 2
+```
+
+On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
+
+## Map controls
+
+- Drag with the mouse to pan; scroll to zoom around the pointer.
+- Click a tile to inspect it, or a player in the sidebar to find their capital.
+- **R** generates a new seed; **F** fits the map; **G** toggles the grid.
+- **Esc** closes the viewer.
+
+The default hexagonal world has 271 tiles. Terrain forms regions rather than being
+randomized independently for each tile. Grass and forest are traversable; water
+and highlands are not. Small disconnected land areas are removed.
+
+Capitals are randomly placed on connected land with at least four open neighbors,
+at least ten other tiles reachable within two steps, and a walking distance of at
+least the map radius between starts. Nearby expansion space differs by at most
+three tiles. These checks reduce bad starts; economic and combat balance still
+need playtesting.
+
+Radius can be 5–20 and the preview can place 2–4 capitals. The whole map is visible
+for generation checks. This is not yet the limited-information view of a match.
+
+## Project layout
+
+```text
+assets/kenney/hexagon-pack/  Terrain and castle sprites, license, source
+docs/roadmap.md             Feature plan and playtest questions
+src/distrealms/world/       Hex coordinates, terrain model, generator
+src/distrealms/view/        Camera, sprite rendering, map interface
+src/distrealms/app.py       Preview input and real-time drawing loop
+tests/                     World generation and camera checks
+main.py                    Entry point
+```
+
+See the [roadmap](docs/roadmap.md) for the intended local single-player and online
+multiplayer modes, and the planned mechanics.
+
+## Checks
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe main.py --seed 42 --screenshot world.png
+```
+
+The screenshot option renders once without opening a window, then exits. Its output
+is for visual inspection and is not needed to run the game.
+
+Artwork comes from Kenney's [Hexagon Pack](https://kenney.nl/assets/hexagon-pack),
+released under CC0. The selected files and original license are recorded in
+[assets/kenney/hexagon-pack/SOURCE.md](assets/kenney/hexagon-pack/SOURCE.md).

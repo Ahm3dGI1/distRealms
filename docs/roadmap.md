@@ -18,12 +18,13 @@ inspect layouts, but that does not mean four-player matches are implemented.
 
 ## 1. World generation — current work
 
-- [ ] A reproducible seed and a hexagonal world boundary.
-- [ ] Terrain regions: grass, forest, highlands, and water.
-- [ ] One connected area of traversable land, with multiple routes where possible.
-- [ ] Random capitals with minimum spacing and comparable nearby expansion space.
-- [ ] A map viewer with pan, zoom, selection, and regeneration.
-- [ ] Reusable terrain art, with its source and license kept in the repository.
+- [x] A reproducible seed and a hexagonal world boundary.
+- [x] Terrain regions: grass, forest, highlands, and water.
+- [x] One connected area of traversable land.
+- [x] Random capitals with minimum spacing and comparable nearby expansion space.
+- [x] A map viewer with pan, zoom, selection, and regeneration.
+- [x] Reusable terrain art, with its source and license kept in the repository.
+- [ ] Playtest chokepoints and the availability of alternative routes.
 
 Default target: a radius-nine world, or 271 hexes. This is a starting point for
 playtesting, not a final map size. Water and highlands are impassable initially;
