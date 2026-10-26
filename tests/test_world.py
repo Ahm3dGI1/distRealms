@@ -1,8 +1,8 @@
 import unittest
 
-from distrealms.world.generation import generate_world
-from distrealms.world.hex import Hex, hexagon
-from distrealms.world.model import Terrain
+from src.distrealms.world.generation import generate_world
+from src.distrealms.world.hex import Hex, hexagon
+from src.distrealms.world.model import Terrain
 
 
 class WorldTests(unittest.TestCase):
