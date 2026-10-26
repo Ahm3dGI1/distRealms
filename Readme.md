@@ -47,7 +47,6 @@ for generation checks. This is not yet the limited-information view of a match.
 
 ```text
 assets/kenney/hexagon-pack/  Terrain and castle sprites, license, source
-docs/roadmap.md             Feature plan and playtest questions
 src/distrealms/world/       Hex coordinates, terrain model, generator
 src/distrealms/view/        Camera, sprite rendering, map interface
 src/distrealms/app.py       Preview input and real-time drawing loop
@@ -55,8 +54,8 @@ tests/                     World generation and camera checks
 main.py                    Entry point
 ```
 
-See the [roadmap](docs/roadmap.md) for the intended local single-player and online
-multiplayer modes, and the planned mechanics.
+The feature roadmap is kept locally in `docs/roadmap.md` and excluded from Git
+for now.
 
 ## Checks
 
