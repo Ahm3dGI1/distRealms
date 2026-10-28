@@ -8,6 +8,7 @@ from ..world.model import World
 class Player:
     id: int
     compute: int = 0
+    income_remainder: int = 0
 
 
 @dataclass
