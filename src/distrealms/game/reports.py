@@ -1,0 +1,43 @@
+from dataclasses import dataclass, field
+
+from ..world.hex import Hex
+
+
+@dataclass(frozen=True)
+class Observation:
+    owner: int | None
+    observer: Hex
+    observed_tick: int
+    capital_for: int | None = None
+
+
+@dataclass(frozen=True)
+class Report:
+    id: int
+    player_id: int
+    route: tuple[Hex, ...]
+    observations: tuple[tuple[Hex, Observation], ...]
+
+
+@dataclass(frozen=True)
+class ReceivedReport:
+    report: Report
+    received_tick: int
+
+
+@dataclass
+class PlayerKnowledge:
+    observations: dict[Hex, Observation] = field(default_factory=dict)
+    reports: list[ReceivedReport] = field(default_factory=list)
+    seen_reports: set[int] = field(default_factory=set)
+
+    def receive(self, report: Report, tick: int):
+        if report.id in self.seen_reports:
+            return
+        self.seen_reports.add(report.id)
+        for position, observation in report.observations:
+            previous = self.observations.get(position)
+            if previous is None or observation.observed_tick >= previous.observed_tick:
+                self.observations[position] = observation
+        self.reports.append(ReceivedReport(report, tick))
+        self.reports = self.reports[-8:]
