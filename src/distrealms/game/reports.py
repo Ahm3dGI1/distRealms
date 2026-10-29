@@ -25,6 +25,18 @@ class ReceivedReport:
     received_tick: int
 
 
+@dataclass(frozen=True)
+class PlayerView:
+    player_id: int
+    capital: Hex
+    compute: int
+    income: int
+    task_capacity: int
+    tick: int
+    observations: dict[Hex, Observation]
+    reports: tuple[ReceivedReport, ...]
+
+
 @dataclass
 class PlayerKnowledge:
     observations: dict[Hex, Observation] = field(default_factory=dict)
