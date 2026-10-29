@@ -2,8 +2,8 @@
 
 A real-time strategy game inspired by distributed systems.
 
-The window currently shows a world generator and map viewer. A separate match
-foundation handles ownership, simulation time, and compute. Capture, AI, and online
+The window shows Player 1's map, incoming reports, and live compute production.
+Ownership becomes known through delayed observations. Capture, AI, and online
 multiplayer are planned; there is no turn-based or hotseat mode.
 
 ## Run
@@ -22,6 +22,12 @@ Use a particular seed or map size:
 .\.venv\Scripts\python.exe main.py --seed 42 --radius 9 --players 2
 ```
 
+The original full-map generator view is available for development:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --seed 42 --preview
+```
+
 On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 
 ## Map controls
@@ -29,7 +35,16 @@ On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 - Drag with the mouse to pan; scroll to zoom around the pointer.
 - Click a tile to inspect it, or a player in the sidebar to find their capital.
 - **R** generates a new seed; **F** fits the map; **G** toggles the grid.
-- **Esc** closes the viewer.
+- **H** centers the player view on your capital.
+- **Esc** closes the window.
+
+The player view starts with only your capital's ownership known. Nodes report
+every two seconds, with a half-second minimum delivery delay. Wait about 2.5 seconds
+for the first frontier report. Click a tile to see its reported owner, observer,
+and observation age. Darkened land has unknown ownership; terrain itself is public.
+
+The current prototype has no expansion controls, so reports cover the capital and
+its adjacent nodes. The backend supports multi-hop reporting as territory grows.
 
 The default hexagonal world has 271 tiles. Terrain forms regions rather than being
 randomized independently for each tile. Grass and forest are traversable; water
@@ -41,18 +56,19 @@ least the map radius between starts. Nearby expansion space differs by at most
 three tiles. These checks reduce bad starts; economic and combat balance still
 need playtesting.
 
-Radius can be 5–20 and the preview can place 2–4 capitals. The whole map is visible
-for generation checks. This is not yet the limited-information view of a match.
+Radius can be 5–20 and generation can place 2–4 capitals. The `--players` option
+sets starting capitals, not active opponents yet. Only `--preview` shows every
+capital; the normal player view draws capitals that have actually been reported.
 
 ## Project layout
 
 ```text
 assets/kenney/hexagon-pack/  Terrain and castle sprites, license, source
 src/distrealms/world/       Hex coordinates, terrain model, generator
-src/distrealms/game/        Match state, fixed-step clock, compute rules
+src/distrealms/game/        Match state, clock, economy, knowledge, report routing
 src/distrealms/view/        Camera, sprite rendering, map interface
 src/distrealms/app.py       Preview input and real-time drawing loop
-tests/                     World, camera, clock, and economy checks
+tests/                     Simulation, reporting, and interface checks
 main.py                    Entry point
 ```
 
@@ -84,7 +100,29 @@ Future operations will use this boundary rather than deducting compute in the UI
 
 `task_capacity(player_id)` currently returns total capacity: two slots per capital
 and one per standard node. Task scheduling and reservations are not implemented yet.
-This backend is not connected to the preview; player-specific reporting comes next.
+The player interface reads a snapshot from `match.view_for(0)`, which includes only
+that player's resources, received observations, and recent report history.
+
+## Reporting rules
+
+Owned nodes observe themselves and adjacent traversable nodes. Reports follow a
+shortest path through connected owned nodes toward the capital, with deterministic
+route selection. Each report takes half a second per edge, with a half-second
+minimum even for reports originating at the capital. Intervals and delays can be
+changed in `MatchRules`; time is measured in ten simulation ticks per second.
+
+Reports snapshot ownership when created, so a delayed report can already be stale
+on arrival. Older observations never overwrite newer ones, and duplicate report
+IDs are ignored. Recent history retains the last eight received reports.
+
+At delivery, the route must still belong to the reporting player. If it no longer
+does, that report is discarded and old knowledge is retained. Newly generated
+reports can use another connected route. Transport currently abstracts the route
+into one scheduled delivery rather than moving each message edge by edge.
+
+Random message loss, timeout warnings, signatures, and disguised ownership are
+not implemented yet. Ordinary reports currently contain truthful observations;
+authentication and hostile reports belong to later milestones.
 
 ## Checks
 
