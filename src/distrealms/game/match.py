@@ -28,6 +28,17 @@ class Match:
             for node in self.state.nodes.values() if node.owner == player_id
         )
 
+    def spend_compute(self, player_id: int, amount: int) -> bool:
+        if player_id not in self.state.players:
+            raise ValueError("Unknown player")
+        if type(amount) is not int or amount <= 0:
+            raise ValueError("Compute cost must be a positive integer")
+        player = self.state.players[player_id]
+        if player.compute < amount:
+            return False
+        player.compute -= amount
+        return True
+
     def advance(self, elapsed_ns: int):
         for _ in range(self.clock.advance(elapsed_ns)):
             for player in self.state.players.values():

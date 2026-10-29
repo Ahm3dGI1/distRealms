@@ -61,6 +61,34 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual(match.state.players[0].compute, 25)
         self.assertEqual(match.task_capacity(0), 3)
 
+    def test_spending_is_atomic_and_does_not_touch_another_player(self):
+        match = make_match()
+        self.assertFalse(match.spend_compute(0, 51))
+        self.assertEqual(match.state.players[0].compute, 50)
+        self.assertTrue(match.spend_compute(0, 50))
+        self.assertEqual(match.state.players[0].compute, 0)
+        self.assertEqual(match.state.players[1].compute, 50)
+        self.assertFalse(match.spend_compute(0, 1))
+        match.advance(500_000_000)
+        self.assertTrue(match.spend_compute(0, 1))
+        self.assertEqual(match.state.players[0].compute, 0)
+
+    def test_spending_does_not_discard_partial_income(self):
+        match = make_match()
+        match.advance(400_000_000)
+        self.assertTrue(match.spend_compute(0, 50))
+        match.advance(100_000_000)
+        self.assertEqual(match.state.players[0].compute, 1)
+
+    def test_invalid_spending_leaves_balances_unchanged(self):
+        match = make_match()
+        for amount in (-1, 0, 0.5, True):
+            with self.subTest(amount=amount), self.assertRaises(ValueError):
+                match.spend_compute(0, amount)
+        with self.assertRaises(ValueError):
+            match.spend_compute(99, 1)
+        self.assertEqual([p.compute for p in match.state.players.values()], [50, 50])
+
     def test_invalid_rules_and_unknown_players_are_rejected(self):
         for rules in ({"node_income": -1}, {"capital_income": 0}, {"node_slots": 0},
                       {"starting_compute": 0.5}, {"node_income": True}):
