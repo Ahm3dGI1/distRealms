@@ -1,0 +1,56 @@
+from collections import deque
+import heapq
+
+from ..world.hex import Hex
+from .reports import Observation, PlayerKnowledge, Report
+from .state import MatchState
+
+
+def routes_to_capital(state: MatchState, player_id: int) -> dict[Hex, tuple[Hex, ...]]:
+    capital = state.world.capitals[player_id]
+    if state.nodes[capital].owner != player_id:
+        return {}
+    routes = {capital: (capital,)}
+    queue = deque([capital])
+    while queue:
+        current = queue.popleft()
+        for neighbor in current.neighbors():
+            node = state.nodes.get(neighbor)
+            if node and node.owner == player_id and neighbor not in routes:
+                routes[neighbor] = (neighbor,) + routes[current]
+                queue.append(neighbor)
+    return routes
+
+
+class ReportNetwork:
+    def __init__(self, state: MatchState, interval_ticks: int, hop_ticks: int):
+        if min(interval_ticks, hop_ticks) < 1:
+            raise ValueError("Report intervals and hop delays must be positive")
+        self.state = state
+        self.interval_ticks = interval_ticks
+        self.hop_ticks = hop_ticks
+        self.knowledge = {player: PlayerKnowledge() for player in state.players}
+        self.pending: list[tuple[int, int, Report]] = []
+        self.sequence = 0
+        for player, capital in enumerate(state.world.capitals):
+            self.knowledge[player].observations[capital] = Observation(player, capital, 0, player)
+
+    def update(self):
+        tick = self.state.tick
+        while self.pending and self.pending[0][0] <= tick:
+            _, _, report = heapq.heappop(self.pending)
+            if all(self.state.nodes[position].owner == report.player_id for position in report.route):
+                self.knowledge[report.player_id].receive(report, tick)
+        if tick % self.interval_ticks:
+            return
+        for player in self.state.players:
+            for observer, route in routes_to_capital(self.state, player).items():
+                observations = tuple(
+                    (position, Observation(node.owner, observer, tick, node.capital_for))
+                    for position in (observer, *observer.neighbors())
+                    if (node := self.state.nodes.get(position)) is not None
+                )
+                self.sequence += 1
+                report = Report(self.sequence, player, route, observations)
+                delay = self.hop_ticks * max(1, len(route) - 1)
+                heapq.heappush(self.pending, (tick + delay, report.id, report))
