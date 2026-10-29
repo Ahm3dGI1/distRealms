@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pygame
 
+from ..game.reports import Observation
 from ..world.hex import Hex
 from ..world.model import Terrain, World
 from .camera import Camera, TILE_HEIGHT, TILE_WIDTH, tile_center
@@ -23,6 +24,9 @@ class TerrainRenderer:
             for name in ("grass", "forest", "forest_sparse", "highlands", "highlands_scattered", "castle")
         }
         self.scaled: dict[tuple[str, int], pygame.Surface] = {}
+        shade = pygame.Surface((TILE_WIDTH, TILE_HEIGHT), pygame.SRCALPHA)
+        pygame.draw.polygon(shade, (12, 31, 34, 155), self.polygon((60, 70), 1))
+        self.originals["unknown"] = shade
         self.label_font = pygame.font.SysFont("segoeui", 13, bold=True)
 
     def sprite(self, name: str, height: int) -> pygame.Surface:
@@ -43,7 +47,8 @@ class TerrainRenderer:
                 (x, y + h), (x - w, y + h / 2), (x - w, y - h / 2)]
 
     def draw(self, screen, world: World, camera: Camera, selected: Hex | None,
-             hovered: Hex | None, grid: bool, seconds: float):
+             hovered: Hex | None, grid: bool, seconds: float,
+             capitals: dict[Hex, int], observations: dict[Hex, Observation] | None = None):
         screen.set_clip(camera.viewport)
         screen.fill((23, 48, 52), camera.viewport)
         height = max(1, round(TILE_HEIGHT * camera.zoom))
@@ -63,9 +68,17 @@ class TerrainRenderer:
                 names = SPRITES[tile.terrain]
                 sprite = self.sprite(names[tile.variant % len(names)], height)
                 screen.blit(sprite, sprite.get_rect(center=(round(point.x), round(point.y))))
+                if observations is not None:
+                    observation = observations.get(position)
+                    if observation is None:
+                        shade = self.sprite("unknown", height)
+                        screen.blit(shade, shade.get_rect(center=(round(point.x), round(point.y))))
+                    elif observation.owner is not None:
+                        pygame.draw.polygon(screen, PLAYER_COLORS[observation.owner],
+                                            self.polygon(point, camera.zoom), 2)
             if grid:
                 pygame.draw.polygon(screen, (45, 109, 79), self.polygon(point, camera.zoom), 1)
-        for index, capital in enumerate(world.capitals):
+        for capital, index in capitals.items():
             point = camera.to_screen(tile_center(capital))
             castle = self.sprite("castle", max(18, round(100 * camera.zoom)))
             screen.blit(castle, castle.get_rect(midbottom=(round(point.x), round(point.y + height * 0.22))))

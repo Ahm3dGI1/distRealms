@@ -14,6 +14,8 @@ SIDEBAR_WIDTH = 298
 
 
 class WorldViewer:
+    subtitle = "World generation"
+
     def __init__(self, screen: pygame.Surface, world: World):
         self.screen = screen
         self.world = world
@@ -28,6 +30,14 @@ class WorldViewer:
         self.notice = ""
         self.layout()
         self.camera.fit(world.radius)
+
+    @property
+    def observations(self):
+        return None
+
+    @property
+    def capitals(self):
+        return {position: player for player, position in enumerate(self.world.capitals)}
 
     def layout(self):
         width, height = self.screen.get_size()
@@ -66,10 +76,11 @@ class WorldViewer:
         width, height = self.screen.get_size()
         self.screen.fill(PAPER)
         hovered = self.tile_at(pygame.mouse.get_pos())
-        self.art.draw(self.screen, self.world, self.camera, self.selected, hovered, self.grid, seconds)
+        self.art.draw(self.screen, self.world, self.camera, self.selected, hovered, self.grid, seconds,
+                      self.capitals, self.observations)
         pygame.draw.rect(self.screen, (27, 43, 36), (0, 0, width, 78))
         self.text("DistRealms", 28, 14, PAPER, self.title)
-        self.text("World generation", 215, 30, (167, 187, 164), self.small)
+        self.text(self.subtitle, 215, 30, (167, 187, 164), self.small)
         self.text(f"SEED  {self.world.seed}", width - 280, 24, PAPER, self.font)
         self.draw_sidebar()
         pygame.draw.rect(self.screen, (27, 43, 36), (0, height - 48, width - SIDEBAR_WIDTH, 48))
