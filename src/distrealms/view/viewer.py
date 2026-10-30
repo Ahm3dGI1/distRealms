@@ -44,7 +44,7 @@ class WorldViewer:
         self.close_button = pygame.Rect(self.details_rect.right - 38, self.details_rect.top + 10, 28, 28)
         self.hint_rect = pygame.Rect(20, 92, 330, 32)
         self.log_button = pygame.Rect(width - 206, 92, 186, 38)
-        self.activity_rect = pygame.Rect(width - 344, 140, 324, min(308, height - 224))
+        self.activity_bounds = pygame.Rect(width - 344, 140, 324, min(352, height - 224))
         self.player_rows = [pygame.Rect(self.activity_rect.left + 14, self.activity_rect.top + 44 + i * 46,
                                         296, 40) for i in range(len(self.world.capitals))]
         self.toolbar = pygame.Rect(width - 300, height - 62, 280, 42)
@@ -54,6 +54,16 @@ class WorldViewer:
         self.zoom_in_button = pygame.Rect(x + 82, y, 30, 32)
         self.fit_button = pygame.Rect(x + 120, y, 64, 32)
         self.home_button = pygame.Rect(x + 190, y, 78, 32)
+
+    @property
+    def activity_height(self):
+        return 60 + 46 * len(self.world.capitals)
+
+    @property
+    def activity_rect(self):
+        rect = self.activity_bounds.copy()
+        rect.height = min(rect.height, self.activity_height)
+        return rect
 
     def replace_world(self, world: World):
         self.world = world

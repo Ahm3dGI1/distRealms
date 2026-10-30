@@ -33,8 +33,9 @@ On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 ## Map controls
 
 - Drag with the mouse to pan; scroll to zoom around the pointer.
-- Click a tile to inspect it. In `--preview`, click a player in the roster to find their capital.
-- The map toolbar has zoom buttons, Fit, and Home controls.
+- Click a tile to open its field card; use the card's close button to clear it.
+- **L** opens the signal log. In `--preview`, it opens the capital roster instead; click a player to locate them.
+- The bottom-right map controls offer zoom, Fit, and Home.
 - **R** generates a new seed; **F** fits the map; **G** toggles the grid.
 - **H** centers on your capital (the first capital in `--preview`).
 - **Esc** closes the window.
@@ -44,7 +45,12 @@ every two seconds, with a half-second minimum delivery delay. Wait about 2.5 sec
 for the first frontier report. Click a tile to see its reported owner, observer,
 and observation age. Unconfirmed areas use muted terrain colors; terrain itself is
 public. A strong gold outline marks the selected province, while a thin light
-outline follows the pointer. The inspector always describes the selected province.
+outline follows the pointer. The floating field card leads with reported ownership, followed by terrain,
+observation age, and the reporting node. Reports describe the last known state,
+not a guarantee of current ownership. The top bar keeps compute, income, and total
+task capacity visible. The signal log groups recent deliveries by source and
+compares the latest two reports from that source for ownership changes. With the
+log closed, its button shows the age of the latest delivery.
 
 The initial window fits the desktop. Panels adapt when resizing down to 800×600,
 and a fitted map refits automatically after a resize. Panning or focusing Home

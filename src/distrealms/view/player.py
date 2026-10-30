@@ -80,6 +80,10 @@ class PlayerViewer(WorldViewer):
             sources.setdefault(received.report.route[0], []).append(received)
         return list(sources.items())
 
+    @property
+    def activity_height(self):
+        return 154 if not self.view.reports else 86 + 88 * len(self.recent_sources())
+
     def draw_activity(self):
         rect = self.activity_rect
         x = rect.left + 18
