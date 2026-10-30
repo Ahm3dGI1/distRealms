@@ -58,10 +58,12 @@ class Match:
                 operation.id, operation.target, operation.started_tick, operation.finishes_tick,
                 operation.slots, operation.confirmed,
                 operation.completion.outcome if operation.confirmed else None,
+                operation.finishes_tick + self.rules.completion_timeout_ticks,
             ) for operation in self.operations.values() if operation.player_id == player_id),
             self.reserved_slots(player_id), self.rules.capture_cost, self.rules.capture_ticks,
             self.rules.capture_slots,
             dict(knowledge.last_received), self.rules.report_timeout_ticks,
+            dict(knowledge.source_expected_since),
         )
 
     def reserved_slots(self, player_id: int) -> int:

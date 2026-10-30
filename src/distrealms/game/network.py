@@ -39,6 +39,7 @@ class ReportNetwork:
         self.sequence = 0
         for player, capital in enumerate(state.world.capitals):
             self.knowledge[player].observations[capital] = Observation(player, capital, 0, player)
+            self.knowledge[player].source_expected_since[capital] = 0
 
     def update(self):
         tick = self.state.tick

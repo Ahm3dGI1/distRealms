@@ -5,6 +5,15 @@ from src.distrealms.world.hex import Hex
 
 
 class KnowledgeTests(unittest.TestCase):
+    def test_neighbor_updates_do_not_reset_an_owned_sources_first_report_timeout(self):
+        knowledge = PlayerKnowledge()
+        node = Hex(1, 0)
+        for number in (1, 2):
+            report = Report(number, 0, (Hex(0, 0),), ((node, Observation(0, Hex(0, 0), number * 20)),))
+            knowledge.receive(report, number * 20 + 5)
+        self.assertEqual(knowledge.source_expected_since[node], 25)
+        self.assertNotIn(node, knowledge.last_received)
+
     def test_source_receipts_outlive_the_log_and_duplicates_do_not_refresh_them(self):
         knowledge = PlayerKnowledge()
         source = Hex(1, 0)

@@ -12,6 +12,19 @@ def make_match():
 
 
 class PlayerViewTests(unittest.TestCase):
+    def test_a_source_can_be_overdue_even_if_its_first_report_never_arrives(self):
+        match = make_match()
+        match.network.loss_percent = 100
+        match.advance(7_900_000_000)
+        self.assertFalse(match.view_for(0).source_overdue(Hex(0, 0)))
+        match.advance(100_000_000)
+        view = match.view_for(0)
+        self.assertTrue(view.source_overdue(Hex(0, 0)))
+        self.assertEqual(view.last_received, {})
+        self.assertEqual(view.observations[Hex(0, 0)].owner, 0)
+        view.source_expected_since.clear()
+        self.assertEqual(match.view_for(0).source_expected_since, {Hex(0, 0): 0})
+
     def test_start_view_has_only_own_capital_and_resources(self):
         match = make_match()
         view = match.view_for(0)

@@ -26,3 +26,7 @@ class OperationView:
     slots: int
     confirmed: bool
     outcome: str | None
+    timeout_tick: int
+
+    def overdue(self, tick: int) -> bool:
+        return not self.confirmed and tick >= self.timeout_tick

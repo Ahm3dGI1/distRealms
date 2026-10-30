@@ -54,6 +54,11 @@ class PlayerView:
     capture_slots: int = 1
     last_received: dict[Hex, int] = field(default_factory=dict)
     report_timeout_ticks: int = 80
+    source_expected_since: dict[Hex, int] = field(default_factory=dict)
+
+    def source_overdue(self, position: Hex) -> bool:
+        since = self.last_received.get(position, self.source_expected_since.get(position))
+        return since is not None and self.tick - since >= self.report_timeout_ticks
 
 
 @dataclass
@@ -63,6 +68,7 @@ class PlayerKnowledge:
     seen_reports: set[int] = field(default_factory=set)
     completions: dict[int, Completion] = field(default_factory=dict)
     last_received: dict[Hex, int] = field(default_factory=dict)
+    source_expected_since: dict[Hex, int] = field(default_factory=dict)
 
     def receive(self, report: Report, tick: int):
         if report.id in self.seen_reports:
@@ -75,5 +81,9 @@ class PlayerKnowledge:
             previous = self.observations.get(position)
             if previous is None or observation.observed_tick >= previous.observed_tick:
                 self.observations[position] = observation
+                if observation.owner == report.player_id:
+                    self.source_expected_since.setdefault(position, tick)
+                else:
+                    self.source_expected_since.pop(position, None)
         self.reports.append(ReceivedReport(report, tick))
         self.reports = self.reports[-8:]

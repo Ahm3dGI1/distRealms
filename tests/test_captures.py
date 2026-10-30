@@ -115,6 +115,11 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(match.view_for(0).observations[target].owner, 0)
         self.assertEqual(match.reserved_slots(0), 1)
         self.assertFalse(match.view_for(0).operations[0].confirmed)
+        match.advance(5_000_000_000)
+        view = match.view_for(0)
+        self.assertTrue(view.operations[0].overdue(view.tick))
+        self.assertIsNone(view.operations[0].outcome)
+        self.assertEqual(view.reserved_slots, 1)
 
     def test_capture_timing_is_independent_of_frame_rate(self):
         reference = make_match()

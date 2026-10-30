@@ -15,12 +15,13 @@ class MatchRules:
     capture_slots: int = 1
     report_timeout_ticks: int = 80
     report_loss_percent: int = 10
+    completion_timeout_ticks: int = 80
 
     def __post_init__(self):
         values = (self.starting_compute, self.node_income, self.capital_income,
                   self.node_slots, self.capital_slots, self.report_interval_ticks,
                   self.report_hop_ticks, self.capture_cost, self.capture_ticks, self.capture_slots,
-                  self.report_timeout_ticks)
+                  self.report_timeout_ticks, self.completion_timeout_ticks)
         if any(type(value) is not int or value < 0 for value in values):
             raise ValueError("Match rules must be non-negative integers")
         if self.capital_income == 0 or self.node_slots == 0 or self.capital_slots == 0:
@@ -33,3 +34,5 @@ class MatchRules:
             raise ValueError("Report timeout must allow at least one report interval")
         if type(self.report_loss_percent) is not int or not 0 <= self.report_loss_percent <= 100:
             raise ValueError("Message loss must be an integer from 0 to 100")
+        if self.completion_timeout_ticks == 0:
+            raise ValueError("Completion timeout must be positive")
