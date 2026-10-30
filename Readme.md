@@ -33,15 +33,22 @@ On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 ## Map controls
 
 - Drag with the mouse to pan; scroll to zoom around the pointer.
-- Click a tile to inspect it, or a player in the sidebar to find their capital.
+- Click a tile to inspect it. In `--preview`, click a player in the roster to find their capital.
+- The map toolbar has zoom buttons, Fit, and Home controls.
 - **R** generates a new seed; **F** fits the map; **G** toggles the grid.
-- **H** centers the player view on your capital.
+- **H** centers on your capital (the first capital in `--preview`).
 - **Esc** closes the window.
 
 The player view starts with only your capital's ownership known. Nodes report
 every two seconds, with a half-second minimum delivery delay. Wait about 2.5 seconds
 for the first frontier report. Click a tile to see its reported owner, observer,
-and observation age. Darkened land has unknown ownership; terrain itself is public.
+and observation age. Unconfirmed areas use muted terrain colors; terrain itself is
+public. A strong gold outline marks the selected province, while a thin light
+outline follows the pointer. The inspector always describes the selected province.
+
+The initial window fits the desktop. Panels adapt when resizing down to 800×600,
+and a fitted map refits automatically after a resize. Panning or focusing Home
+preserves your chosen map position instead.
 
 The current prototype has no expansion controls, so reports cover the capital and
 its adjacent nodes. The backend supports multi-hop reporting as territory grows.

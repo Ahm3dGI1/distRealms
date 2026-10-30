@@ -18,6 +18,7 @@ These PNGs are unmodified copies with shorter filenames:
 | highlands_scattered.png | PNG/Tiles/Terrain/Grass/grass_15.png |
 | castle.png | PNG/Objects/castle_large.png |
 
-The viewer scales the artwork for the current zoom. Water, selection outlines,
-and player banners are drawn in Pygame. The files above can be replaced without
-changing world generation. Kenney does not endorse this project.
+The viewer scales and color-grades artwork at runtime, with a muted treatment for
+unconfirmed areas. The original PNG files remain unchanged. Water, coastlines,
+selection outlines, and player banners are drawn in Pygame. The files above can
+be replaced without changing world generation. Kenney does not endorse this project.
