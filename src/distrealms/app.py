@@ -107,7 +107,13 @@ def main():
                         elif viewer.zoom_out_button.collidepoint(event.pos):
                             viewer.camera.zoom_at(viewer.camera.viewport.center, 1 / 1.15)
                         else:
-                            viewer.handle_click(event.pos)
+                            target = viewer.handle_click(event.pos)
+                            if target is not None and match is not None:
+                                try:
+                                    match.start_capture(0, target)
+                                    viewer.notice = ''
+                                except ValueError as error:
+                                    viewer.notice = str(error)
                     if event.button in (1, 2, 3) and map_press:
                         dragging = False
                         drag_button = event.button

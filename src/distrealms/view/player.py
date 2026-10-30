@@ -29,6 +29,7 @@ class PlayerViewer(WorldViewer):
     def layout(self):
         super().layout()
         self.player_rows = []
+        self.capture_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 100, 190, 32)
 
     def replace_match(self, world, view: PlayerView):
         self.view = view
@@ -42,7 +43,54 @@ class PlayerViewer(WorldViewer):
     def draw_summary(self):
         x, width = self.summary_rect.left, self.summary_rect.width
         self.metric(x, 'COMPUTE', str(self.view.compute), f'+{self.view.income}/s')
-        self.metric(x + width // 2, 'TASK CAPACITY', str(self.view.task_capacity))
+        free = max(0, self.view.task_capacity - self.view.reserved_slots)
+        self.metric(x + width // 2, 'TASK SLOTS', f'{free} / {self.view.task_capacity}', 'free')
+
+    def selected_operation(self):
+        return next((operation for operation in reversed(self.view.operations)
+                     if operation.target == self.selected and not operation.confirmed), None)
+
+    def capture_blocker(self):
+        if not any((observation := self.observations.get(neighbor)) is not None
+                   and observation.owner == self.view.player_id for neighbor in self.selected.neighbors()):
+            return 'Needs an adjacent owned node'
+        if self.view.task_capacity - self.view.reserved_slots < self.view.capture_slots:
+            return 'Wait for a free task slot'
+        if self.view.compute < self.view.capture_cost:
+            return f'Need {self.view.capture_cost} compute'
+        return None
+
+    def handle_click(self, point):
+        if self.selected is not None and self.capture_button.collidepoint(point):
+            observation = self.observations.get(self.selected)
+            if observation is not None and observation.owner is None and not self.selected_operation():
+                if self.capture_blocker() is None:
+                    return self.selected
+            return None
+        return super().handle_click(point)
+
+    def draw_selection(self):
+        super().draw_selection()
+        x, y = self.details_rect.left + 18, self.details_rect.top
+        operation = self.selected_operation()
+        if operation is not None:
+            remaining = max(0, operation.finishes_tick - self.view.tick)
+            if remaining:
+                self.text(f'Capturing / {remaining / TICKS_PER_SECOND:.1f}s left', x, y + 104, GREEN, self.small)
+                fraction = (self.view.tick - operation.started_tick) / (operation.finishes_tick - operation.started_tick)
+                pygame.draw.rect(self.screen, EDGE, (x, y + 131, 190, 5), border_radius=2)
+                pygame.draw.rect(self.screen, GREEN, (x, y + 131, round(190 * fraction), 5), border_radius=2)
+            else:
+                self.text('Awaiting completion report', x, y + 100, GREEN, self.small)
+                self.text('Task slot remains reserved.', x, y + 124, MUTED, self.small)
+            return
+        observation = self.observations.get(self.selected)
+        if observation is not None and observation.owner is None:
+            blocker = self.capture_blocker()
+            self.button(self.capture_button, blocker or f'Capture / {self.view.capture_cost} compute',
+                        primary=True, enabled=blocker is None)
+            duration = self.view.capture_ticks / TICKS_PER_SECOND
+            self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 133, MUTED, self.small)
 
     def selection_status(self):
         observation = self.observations.get(self.selected)

@@ -1,5 +1,6 @@
 import os
 import unittest
+from dataclasses import replace
 from unittest.mock import patch
 
 os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -100,6 +101,36 @@ class PlayerUITests(unittest.TestCase):
         self.assertIsNone(viewer.tile_at(viewer.activity_rect.center))
         viewer.handle_click(viewer.log_button.center)
         self.assertFalse(viewer.log_open)
+
+    def test_capture_action_uses_reported_neutral_ownership_and_reservations(self):
+        viewer = self.viewer
+        viewer.selected = Hex(1, 0)
+        self.assertIsNone(viewer.handle_click(viewer.capture_button.center))
+        self.match.advance(2_500_000_000)
+        viewer.view = self.match.view_for(0)
+        self.assertFalse(viewer.map_contains(viewer.capture_button.center))
+        self.assertEqual(viewer.handle_click(viewer.capture_button.center), Hex(1, 0))
+        self.match.start_capture(0, Hex(1, 0))
+        viewer.view = self.match.view_for(0)
+        self.assertIsNone(viewer.handle_click(viewer.capture_button.center))
+        self.match.advance(4_000_000_000)
+        viewer.view = self.match.view_for(0)
+        with patch.object(viewer, "text") as text:
+            viewer.draw_selection()
+        self.assertIn("Awaiting completion report", [call.args[0] for call in text.call_args_list])
+        self.match.advance(500_000_000)
+        viewer.view = self.match.view_for(0)
+        self.assertEqual(viewer.selection_status(), "Reported as yours")
+        self.assertIsNone(viewer.selected_operation())
+
+    def test_disabled_capture_does_not_issue_a_command(self):
+        self.match.advance(2_500_000_000)
+        self.viewer.selected = Hex(1, 0)
+        view = self.match.view_for(0)
+        for blocked in (replace(view, compute=0), replace(view, reserved_slots=view.task_capacity)):
+            self.viewer.view = blocked
+            self.assertIsNotNone(self.viewer.capture_blocker())
+            self.assertIsNone(self.viewer.handle_click(self.viewer.capture_button.center))
 
     def test_adjacent_tiles_do_not_expose_background_at_fractional_zoom(self):
         world = World(1, 1, {Hex(0, 0): Tile(Terrain.GRASS), Hex(1, 0): Tile(Terrain.GRASS)}, ())

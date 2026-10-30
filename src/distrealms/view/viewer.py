@@ -110,12 +110,13 @@ class WorldViewer:
         pygame.draw.rect(self.screen, CARD, rect, border_radius=10)
         pygame.draw.rect(self.screen, EDGE, rect, 1, border_radius=10)
 
-    def button(self, rect, text, primary=False):
-        hovered = rect.collidepoint(pygame.mouse.get_pos())
+    def button(self, rect, text, primary=False, enabled=True):
+        hovered = enabled and rect.collidepoint(pygame.mouse.get_pos())
+        primary = primary and enabled
         color = (72, 109, 83) if hovered and primary else GREEN if primary else (231, 235, 219) if hovered else CARD
         pygame.draw.rect(self.screen, color, rect, border_radius=6)
         pygame.draw.rect(self.screen, GREEN if primary else EDGE, rect, 1, border_radius=6)
-        label = self.small.render(text, True, CARD if primary else INK)
+        label = self.small.render(text, True, MUTED if not enabled else CARD if primary else INK)
         self.screen.blit(label, label.get_rect(center=rect.center))
 
     def metric(self, x, label, value, detail=''):
