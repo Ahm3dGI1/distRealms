@@ -67,7 +67,18 @@ class PlayerViewer(WorldViewer):
         return [f'Observed {age:.1f}s ago by {source}', 'Last reported state; it may have changed.']
 
     def log_label(self):
-        return ('Hide' if self.log_open else 'Show') + ' signal log [L]'
+        if self.log_open:
+            return 'Hide signal log [L]'
+        if not self.view.reports:
+            return 'Signals: listening [L]'
+        age = (self.view.tick - self.view.reports[-1].received_tick) / TICKS_PER_SECOND
+        return f'Signals: {age:.1f}s ago [L]'
+
+    def recent_sources(self):
+        sources = {}
+        for received in reversed(self.view.reports):
+            sources.setdefault(received.report.route[0], []).append(received)
+        return list(sources.items())
 
     def draw_activity(self):
         rect = self.activity_rect
@@ -78,14 +89,25 @@ class PlayerViewer(WorldViewer):
             self.text('Listening for the first report...', x, rect.top + 86, MUTED)
             self.text('Nodes send updates every two seconds.', x, rect.top + 112, MUTED, self.small)
             return
-        count = min(len(self.view.reports), (rect.height - 76) // 66)
-        for index, received in enumerate(reversed(self.view.reports[-count:])):
-            origin = received.report.route[0]
-            source = 'Capital update' if origin == self.view.capital else f'Node {origin.q}, {origin.r} update'
+        count = (rect.height - 76) // 88
+        for index, (origin, updates) in enumerate(self.recent_sources()[:count]):
+            received = updates[0]
+            source = 'Your capital' if origin == self.view.capital else f'Node {origin.q}, {origin.r}'
             age = (self.view.tick - received.received_tick) / TICKS_PER_SECOND
-            y = rect.top + 76 + index * 66
+            y = rect.top + 76 + index * 88
             pygame.draw.circle(self.screen, GREEN, (x + 3, y + 8), 3)
             self.text(source, x + 16, y - 2)
             self.text(f'{age:.1f}s ago', rect.right - 76, y, MUTED, self.small)
-            self.text(f'{len(received.report.observations)} observations delivered', x + 16, y + 21, MUTED, self.small)
-            pygame.draw.line(self.screen, EDGE, (x, y + 49), (rect.right - 18, y + 49))
+            self.text(f'{len(received.report.observations)} observations / {len(updates)} recent updates',
+                      x + 16, y + 21, MUTED, self.small)
+            if len(updates) > 1:
+                previous = dict(updates[1].report.observations)
+                changed = sum(position not in previous or
+                              (observation.owner, observation.capital_for) !=
+                              (previous[position].owner, previous[position].capital_for)
+                              for position, observation in received.report.observations)
+                detail = f'{changed} ownership changes' if changed else 'No ownership changes in latest update'
+            else:
+                detail = 'First update in recent history'
+            self.text(detail, x + 16, y + 42, GREEN, self.small)
+            pygame.draw.line(self.screen, EDGE, (x, y + 71), (rect.right - 18, y + 71))

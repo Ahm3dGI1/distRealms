@@ -42,6 +42,7 @@ class WorldViewer:
         self.new_button = pygame.Rect(width - 136, 20, 116, 34)
         self.details_rect = pygame.Rect(20, height - 258, 308, 238)
         self.close_button = pygame.Rect(self.details_rect.right - 38, self.details_rect.top + 10, 28, 28)
+        self.hint_rect = pygame.Rect(20, 92, 330, 32)
         self.log_button = pygame.Rect(width - 206, 92, 186, 38)
         self.activity_rect = pygame.Rect(width - 344, 140, 324, min(308, height - 224))
         self.player_rows = [pygame.Rect(self.activity_rect.left + 14, self.activity_rect.top + 44 + i * 46,
@@ -66,7 +67,7 @@ class WorldViewer:
         self.camera.focus(tile_center(self.selected), 0.75)
 
     def map_contains(self, point):
-        overlays = [self.toolbar, self.log_button]
+        overlays = [self.toolbar, self.log_button, self.hint_rect]
         if self.selected is not None:
             overlays.append(self.details_rect)
         if self.log_open:
@@ -126,10 +127,9 @@ class WorldViewer:
         self.draw_summary()
         self.button(self.new_button, 'New world [R]')
         self.draw_overlays()
-        if self.notice:
-            self.text(self.notice, 20, 94, INK)
-        else:
-            self.text(f'WORLD {self.world.seed}   /   Drag to pan   /   G: grid', 20, 94, MUTED, self.small)
+        self.panel(self.hint_rect)
+        hint = self.notice or f'World {self.world.seed}  /  Drag to pan  /  G: grid'
+        self.text(hint, self.hint_rect.left + 12, self.hint_rect.top + 7, MUTED, self.small)
         if self.selected is None:
             self.text('Select a node to read its latest information', 20, height - 43, MUTED, self.small)
         self.panel(self.toolbar)

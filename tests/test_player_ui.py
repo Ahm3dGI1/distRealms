@@ -58,6 +58,18 @@ class PlayerUITests(unittest.TestCase):
         self.assertIn("+2/s", labels)
         self.assertNotIn("Waiting for the first report...", labels)
 
+    def test_signal_log_groups_repeated_reports_without_claiming_verification(self):
+        self.match.advance(7_000_000_000)
+        self.viewer.view = self.match.view_for(0)
+        self.assertEqual(len(self.viewer.recent_sources()), 1)
+        self.assertEqual(len(self.viewer.recent_sources()[0][1]), 3)
+        with patch.object(self.viewer, "text") as text:
+            self.viewer.draw_activity()
+        labels = [call.args[0] for call in text.call_args_list]
+        self.assertIn("No ownership changes in latest update", labels)
+        self.assertEqual(labels.count("Your capital"), 1)
+        self.assertIn("Signals: 0.5s ago", self.viewer.log_label())
+
     def test_panels_and_controls_fit_small_and_large_windows(self):
         for size in ((800, 600), (960, 640), (1280, 800), (1920, 1080)):
             surface = pygame.Surface(size)
