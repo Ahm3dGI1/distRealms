@@ -55,6 +55,7 @@ class PlayerView:
     last_received: dict[Hex, int] = field(default_factory=dict)
     report_timeout_ticks: int = 80
     source_expected_since: dict[Hex, int] = field(default_factory=dict)
+    verification_cost: int = 5
 
     def source_overdue(self, position: Hex) -> bool:
         since = self.last_received.get(position, self.source_expected_since.get(position))

@@ -59,11 +59,13 @@ class Match:
                 operation.slots, operation.confirmed,
                 operation.completion.outcome if operation.confirmed else None,
                 operation.finishes_tick + self.rules.completion_timeout_ticks,
+                (operation.verification_started_tick + self.rules.verification_timeout_ticks
+                 if operation.verification_started_tick is not None else None),
             ) for operation in self.operations.values() if operation.player_id == player_id),
             self.reserved_slots(player_id), self.rules.capture_cost, self.rules.capture_ticks,
             self.rules.capture_slots,
             dict(knowledge.last_received), self.rules.report_timeout_ticks,
-            dict(knowledge.source_expected_since),
+            dict(knowledge.source_expected_since), self.rules.verification_cost,
         )
 
     def reserved_slots(self, player_id: int) -> int:
@@ -111,6 +113,23 @@ class Match:
             operation.completion = Completion(operation.id, operation.target, outcome)
             observer = operation.target if outcome == "captured" else operation.source
             self.network.send_completion(operation.player_id, observer, operation.completion)
+
+    def verify_operation(self, player_id: int, operation_id: int):
+        operation = self.operations.get(operation_id)
+        if player_id not in self.state.players or operation is None or operation.player_id != player_id:
+            raise ValueError("Unknown operation.")
+        if operation.confirmed:
+            raise ValueError("This operation is already confirmed.")
+        if self.state.tick < operation.finishes_tick + self.rules.completion_timeout_ticks:
+            raise ValueError("Wait until the completion report is overdue.")
+        started = operation.verification_started_tick
+        if started is not None and self.state.tick < started + self.rules.verification_timeout_ticks:
+            raise ValueError("A status check is already in progress.")
+        if not self.spend_compute(player_id, self.rules.verification_cost):
+            raise ValueError("Not enough compute for a status check.")
+        operation.verification_started_tick = self.state.tick
+        if operation.completion is not None:
+            self.network.send_completion(player_id, operation.source, operation.completion)
 
     def _confirm_captures(self):
         for operation in self.operations.values():

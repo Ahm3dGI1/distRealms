@@ -15,6 +15,7 @@ class CaptureOperation:
     slots: int
     completion: Completion | None = None
     confirmed: bool = False
+    verification_started_tick: int | None = None
 
 
 @dataclass(frozen=True)
@@ -27,6 +28,11 @@ class OperationView:
     confirmed: bool
     outcome: str | None
     timeout_tick: int
+    verification_deadline_tick: int | None = None
 
     def overdue(self, tick: int) -> bool:
         return not self.confirmed and tick >= self.timeout_tick
+
+    def verification_pending(self, tick: int) -> bool:
+        return (not self.confirmed and self.verification_deadline_tick is not None
+                and tick < self.verification_deadline_tick)

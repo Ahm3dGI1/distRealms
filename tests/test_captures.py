@@ -134,8 +134,10 @@ class CaptureTests(unittest.TestCase):
             self.assertEqual(match.state, reference.state)
             self.assertEqual(match.view_for(0), reference.view_for(0))
 
-    def test_capture_rules_require_positive_integers(self):
-        for rules in ({"capture_cost": 0}, {"capture_ticks": -1}, {"capture_slots": True}):
+    def test_operation_rules_require_valid_costs_and_timeouts(self):
+        for rules in ({"capture_cost": 0}, {"capture_ticks": -1}, {"capture_slots": True},
+                      {"verification_cost": 0}, {"verification_timeout_ticks": 0},
+                      {"completion_timeout_ticks": 0}, {"report_loss_percent": 101}):
             with self.subTest(rules=rules), self.assertRaises(ValueError):
                 MatchRules(**{'report_loss_percent': 0, **rules})
 
