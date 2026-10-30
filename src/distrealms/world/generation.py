@@ -4,7 +4,7 @@ import math
 import random
 
 from .hex import Hex, hexagon
-from .model import Terrain, Tile, World
+from .model import Biome, Terrain, Tile, World
 
 
 DEFAULT_RADIUS = 9
@@ -55,7 +55,7 @@ def make_terrain(seed: int, radius: int, rng: random.Random) -> World:
             terrain = Terrain.FOREST
         else:
             terrain = Terrain.GRASS
-        tiles[position] = Tile(terrain, rng.randrange(3))
+        tiles[position] = Tile(terrain, rng.randrange(256))
 
     world = World(seed, radius, tiles, ())
     # Keep one landmass: inaccessible little islands make unusable starting sites.
@@ -70,7 +70,26 @@ def make_terrain(seed: int, radius: int, rng: random.Random) -> World:
         if component is not mainland:
             for position in component:
                 tiles[position] = Tile(Terrain.WATER, tiles[position].variant)
+    assign_biomes(world)
     return world
+
+
+def assign_biomes(world: World):
+    rng = random.Random(world.seed ^ 0xB10)
+    temperature, rainfall = Noise(rng), Noise(rng)
+    land = [position for position, tile in world.tiles.items() if tile.terrain != Terrain.WATER]
+    land.sort(key=lambda position: temperature.sample(position.q / 5, position.r / 5))
+    band = len(land) // 5
+    cold, dry = set(land[:band]), set(land[-band:])
+    middle = [position for position in land if position not in cold and position not in dry]
+    middle.sort(key=lambda position: rainfall.sample(position.q / 4, position.r / 4))
+    wet = set(middle[-band:])
+    for position in land:
+        tile = world.tiles[position]
+        biome = (Biome.ALPINE if position in cold else Biome.DESERT if position in dry
+                 else Biome.WETLAND if position in wet else Biome.TEMPERATE)
+        terrain = Terrain.GRASS if biome == Biome.DESERT and tile.terrain == Terrain.FOREST else tile.terrain
+        world.tiles[position] = Tile(terrain, tile.variant, biome)
 
 
 def choose_capitals(world: World, players: int, rng: random.Random) -> tuple[Hex, ...] | None:
@@ -126,6 +145,7 @@ def generate_world(seed: int, radius: int = DEFAULT_RADIUS, players: int = 2) ->
         if capitals is not None:
             world.capitals = capitals
             for capital in capitals:
-                world.tiles[capital] = Tile(Terrain.GRASS)
+                tile = world.tiles[capital]
+                world.tiles[capital] = Tile(Terrain.GRASS, tile.variant, tile.biome)
             return world
     raise GenerationError("Could not find suitable starting positions; try another seed or a larger world")

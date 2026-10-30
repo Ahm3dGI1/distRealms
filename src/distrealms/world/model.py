@@ -16,10 +16,18 @@ class Terrain(StrEnum):
         return self in (Terrain.GRASS, Terrain.FOREST)
 
 
+class Biome(StrEnum):
+    TEMPERATE = "Temperate"
+    DESERT = "Desert"
+    ALPINE = "Alpine"
+    WETLAND = "Wetland"
+
+
 @dataclass(frozen=True)
 class Tile:
     terrain: Terrain
     variant: int = 0
+    biome: Biome = Biome.TEMPERATE
 
 
 @dataclass
