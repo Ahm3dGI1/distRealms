@@ -57,7 +57,7 @@ class Camera:
 
     def zoom_at(self, point, factor: float):
         before = self.to_world(point)
-        self.zoom = max(0.12, min(1.8, self.zoom * factor))
+        self.zoom = max(0.04, min(1.8, self.zoom * factor))
         self.center += before - self.to_world(point)
         self.fitted = False
 

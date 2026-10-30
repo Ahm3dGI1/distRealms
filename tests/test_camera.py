@@ -47,6 +47,13 @@ class CameraTests(unittest.TestCase):
         self.assertEqual(camera.center, tile_center(Hex(4, -2)))
         self.assertEqual(camera.zoom, 0.7)
 
+    def test_zoom_out_after_fitting_a_large_world_does_not_zoom_in(self):
+        camera = Camera(pygame.Rect(16, 88, 488, 440))
+        camera.fit(20)
+        previous_zoom = camera.zoom
+        camera.zoom_at(camera.viewport.center, 1 / 1.15)
+        self.assertLess(camera.zoom, previous_zoom)
+
 
 if __name__ == "__main__":
     unittest.main()
