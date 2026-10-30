@@ -40,6 +40,15 @@ class PlayerViewTests(unittest.TestCase):
         self.assertEqual(old.compute, 50)
         self.assertEqual(old.reports, ())
 
+    def test_source_receipts_are_private_snapshots(self):
+        match = make_match()
+        match.advance(2_500_000_000)
+        view = match.view_for(0)
+        self.assertEqual(view.last_received, {Hex(0, 0): 25})
+        self.assertNotIn(Hex(4, 0), view.last_received)
+        view.last_received.clear()
+        self.assertEqual(match.view_for(0).last_received, {Hex(0, 0): 25})
+
     def test_report_delivery_is_independent_of_frame_rate(self):
         reference = make_match()
         reference.advance(5_000_000_000)

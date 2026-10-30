@@ -52,6 +52,8 @@ class PlayerView:
     capture_cost: int = 20
     capture_ticks: int = 40
     capture_slots: int = 1
+    last_received: dict[Hex, int] = field(default_factory=dict)
+    report_timeout_ticks: int = 80
 
 
 @dataclass
@@ -60,11 +62,13 @@ class PlayerKnowledge:
     reports: list[ReceivedReport] = field(default_factory=list)
     seen_reports: set[int] = field(default_factory=set)
     completions: dict[int, Completion] = field(default_factory=dict)
+    last_received: dict[Hex, int] = field(default_factory=dict)
 
     def receive(self, report: Report, tick: int):
         if report.id in self.seen_reports:
             return
         self.seen_reports.add(report.id)
+        self.last_received[report.route[0]] = tick
         for completion in report.completions:
             self.completions.setdefault(completion.operation_id, completion)
         for position, observation in report.observations:

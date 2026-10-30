@@ -5,6 +5,18 @@ from src.distrealms.world.hex import Hex
 
 
 class KnowledgeTests(unittest.TestCase):
+    def test_source_receipts_outlive_the_log_and_duplicates_do_not_refresh_them(self):
+        knowledge = PlayerKnowledge()
+        source = Hex(1, 0)
+        report = Report(1, 0, (source, Hex(0, 0)), ())
+        knowledge.receive(report, 5)
+        for number in range(2, 12):
+            knowledge.receive(Report(number, 0, (Hex(0, 0),), ()), number * 5)
+        knowledge.receive(report, 70)
+        self.assertEqual(len(knowledge.reports), 8)
+        self.assertEqual(knowledge.last_received[source], 5)
+        self.assertEqual(knowledge.last_received[Hex(0, 0)], 55)
+
     def test_completion_is_recorded_once_even_in_a_new_report(self):
         knowledge = PlayerKnowledge()
         result = Completion(7, Hex(1, 0), "captured")

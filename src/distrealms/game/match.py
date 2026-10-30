@@ -60,6 +60,7 @@ class Match:
             ) for operation in self.operations.values() if operation.player_id == player_id),
             self.reserved_slots(player_id), self.rules.capture_cost, self.rules.capture_ticks,
             self.rules.capture_slots,
+            dict(knowledge.last_received), self.rules.report_timeout_ticks,
         )
 
     def reserved_slots(self, player_id: int) -> int:
