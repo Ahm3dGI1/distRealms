@@ -2,7 +2,7 @@ import pygame
 
 from ..game.clock import TICKS_PER_SECOND
 from ..game.reports import PlayerView
-from .camera import tile_center
+from .camera import TILE_HEIGHT, tile_center
 from .theme import CARD, DARK, EDGE, GOLD, GREEN, MUTED
 from .viewer import WorldViewer
 
@@ -137,15 +137,17 @@ class PlayerViewer(WorldViewer):
         received = self.view.last_received.get(position)
         elapsed = None if received is None else self.view.tick - received
         color = MUTED if elapsed is None else GOLD if elapsed >= self.view.report_timeout_ticks else GREEN
-        y = round(point.y + max(8, 30 * self.camera.zoom))
-        if self.camera.zoom < 0.48:
-            pygame.draw.circle(self.screen, CARD, (round(point.x), y), 5)
-            pygame.draw.circle(self.screen, color, (round(point.x), y), 3)
+        bottom = point.y + TILE_HEIGHT * self.camera.zoom / 2
+        if self.camera.zoom < 0.6:
+            radius = max(1, round(4 * self.camera.zoom))
+            center = round(point.x), round(bottom - radius - 2)
+            pygame.draw.circle(self.screen, CARD, center, radius + 1)
+            pygame.draw.circle(self.screen, color, center, radius)
             return
         age = '...' if elapsed is None else f'{elapsed // TICKS_PER_SECOND}s'
         label = self.small.render(age, True, CARD)
         rect = pygame.Rect(0, 0, label.get_width() + 24, 22)
-        rect.midtop = round(point.x), y
+        rect.midtop = round(point.x), round(bottom - 26)
         pygame.draw.rect(self.screen, DARK, rect, border_radius=6)
         pygame.draw.circle(self.screen, color, (rect.left + 8, rect.centery), 3)
         self.screen.blit(label, (rect.left + 16, rect.top + 2))

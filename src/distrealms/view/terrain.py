@@ -10,7 +10,6 @@ from .theme import DARK, GOLD, PAPER, font
 
 ART_DIRECTORY = Path(__file__).resolve().parents[3] / 'assets' / 'world-map'
 PLAYER_COLORS = ((227, 177, 79), (112, 173, 211), (192, 119, 139), (166, 149, 200))
-EDGES = ((2, 3), (1, 2), (0, 1), (5, 0), (4, 5), (3, 4))
 GROUND_COLORS = {Biome.TEMPERATE: (139, 147, 105), Biome.DESERT: (222, 205, 163),
                  Biome.ALPINE: (173, 189, 197), Biome.WETLAND: (123, 137, 109)}
 SOURCE_HEX_WIDTH = 240  # Ground width inside the pack's padded 466x405 canvas.
@@ -150,7 +149,7 @@ class TerrainRenderer:
         for capital, index in capitals.items():
             point = camera.to_screen(tile_center(capital))
             castle = self.sprite('castle-red' if index % 2 else 'castle', max(24, round(72 * camera.zoom)))
-            screen.blit(castle, castle.get_rect(midbottom=(round(point.x), round(point.y + 24 * camera.zoom))))
+            screen.blit(castle, castle.get_rect(midbottom=(round(point.x), round(point.y + 16 * camera.zoom))))
             self.capital_marker(screen, point, TILE_HEIGHT * camera.zoom, index)
         if hovered is not None and hovered != selected:
             pygame.draw.aalines(screen, (248, 245, 220), True,
@@ -170,7 +169,7 @@ class TerrainRenderer:
 
     def capital_marker(self, screen, point, height, index):
         text = self.label_font.render(f'P{index + 1}', True, DARK)
-        rect = text.get_rect(midbottom=(round(point.x), round(point.y - max(22, height * 0.62))))
+        rect = text.get_rect(midbottom=(round(point.x + height * 0.3), round(point.y - height * 0.22)))
         background = rect.inflate(12, 6)
         pygame.draw.rect(screen, DARK, background.move(0, 2), border_radius=4)
         pygame.draw.rect(screen, PLAYER_COLORS[index], background, border_radius=4)

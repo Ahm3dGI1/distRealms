@@ -1,7 +1,7 @@
 import pygame
 
 from ..world.hex import Hex
-from ..world.model import Terrain, World
+from ..world.model import World
 from .camera import Camera, hex_at, tile_center
 from .terrain import PLAYER_COLORS, TerrainRenderer
 from .theme import CARD, DARK, EDGE, GOLD, GREEN, INK, MUTED, PAPER, font

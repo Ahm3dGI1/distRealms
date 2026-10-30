@@ -86,8 +86,22 @@ the same tick resolve in operation-ID order. These cases are covered in simulati
 checks; enemy attacks cannot be issued through the current interface.
 
 The default hexagonal world has 271 tiles. Terrain forms regions rather than being
-randomized independently for each tile. Grass and forest are traversable; water
-and highlands are not. Small disconnected land areas are removed.
+randomized independently for each tile. A separate seeded climate field creates
+broad temperate, desert, alpine, and wetland regions, with varied plains, hills,
+forests, snowy terrain, ruins, farmland, mountains, and water illustrations. Biomes
+are visual geography for now: grass and forest remain traversable; water and
+highlands are not. Decorative hills, farms, and ruins have no extra yield or
+movement rules. Small disconnected land areas are removed.
+
+The artwork uses flat-topped hexes, and map placement, camera fitting, selection,
+and click detection use that same geometry. New climate/variant generation changes
+what old seeds look like, while the same seed remains reproducible with this version.
+
+Dirt paths appear between adjacent nodes with the same reported owner, including
+redundant links. They visualize the adjacency graph that reports can travel through;
+players do not need to construct roads. Unknown, neutral, and opposing neighbors
+are not joined. Paths follow received ownership claims rather than hidden engine
+state, so a visible road does not guarantee current control or successful delivery.
 
 Capitals are randomly placed on connected land with at least four open neighbors,
 at least ten other tiles reachable within two steps, and a walking distance of at
@@ -102,7 +116,8 @@ capital; the normal player view draws capitals that have actually been reported.
 ## Project layout
 
 ```text
-assets/kenney/hexagon-pack/  Terrain and castle sprites, license, source
+assets/world-map/           Painted terrain, capitals, paths, attribution
+assets/kenney/hexagon-pack/  Previous artwork, retained with its CC0 license
 src/distrealms/world/       Hex coordinates, terrain model, generator
 src/distrealms/game/        Match state, clock, economy, knowledge, report routing
 src/distrealms/view/        Camera, sprite rendering, map interface
@@ -180,6 +195,13 @@ authentication and hostile reports belong to later milestones.
 The screenshot option renders once without opening a window, then exits. Its output
 is for visual inspection and is not needed to run the game.
 
-Artwork comes from Kenney's [Hexagon Pack](https://kenney.nl/assets/hexagon-pack),
-released under CC0. The selected files and original license are recorded in
+Current artwork is **World Map Hex Tiles** by Ross McConnell / 2-Minute Tabletop,
+used under **CC BY-NC 4.0** for this non-commercial prototype. Commercial use
+requires separate permission. See [the original pack](https://2minutetabletop.com/product/world-map-hex-tiles/)
+and [asset attribution and adaptation notes](assets/world-map/SOURCE.md).
+Original imported PNGs are unchanged; scaling, mild desaturation, and road
+brightening/mirroring happen at runtime.
+
+The previous Kenney Hexagon Pack files remain under their original CC0 license;
+they are no longer used by the current renderer. Their provenance is retained in
 [assets/kenney/hexagon-pack/SOURCE.md](assets/kenney/hexagon-pack/SOURCE.md).
