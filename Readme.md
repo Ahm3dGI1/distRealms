@@ -86,16 +86,15 @@ the same tick resolve in operation-ID order. These cases are covered in simulati
 checks; enemy attacks cannot be issued through the current interface.
 
 The default hexagonal world has 271 tiles. Terrain forms regions rather than being
-randomized independently for each tile. A separate seeded climate field creates
-broad temperate, desert, alpine, and wetland regions, with varied plains, hills,
-forests, snowy terrain, ruins, farmland, mountains, and water illustrations. Biomes
-are visual geography for now: grass and forest remain traversable; water and
-highlands are not. Decorative hills, farms, and ruins have no extra yield or
+randomized independently for each tile. Worlds currently use only the green grass
+(temperate) biome, with lush plains, grassy hills, forests, rocky highlands, and
+water. Desert, alpine, and wetland regions are deferred. Grass and forest remain
+traversable; water and highlands are not. Decorative hills have no extra yield or
 movement rules. Small disconnected land areas are removed.
 
 The artwork uses flat-topped hexes, and map placement, camera fitting, selection,
-and click detection use that same geometry. New climate/variant generation changes
-what old seeds look like, while the same seed remains reproducible with this version.
+and click detection use that same geometry. The same seed remains reproducible
+with this version.
 
 Dirt paths appear between adjacent nodes with the same reported owner, including
 redundant links. They visualize the adjacency graph that reports can travel through;
