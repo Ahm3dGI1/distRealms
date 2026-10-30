@@ -15,6 +15,7 @@ use requires separate permission. The artwork has its own license regardless
 of the license applied to the game's code.
 
 The game scales and crops sprites at runtime, mildly desaturates unreported
-terrain, and mirrors two dirt-path pieces to join all six neighboring hexes.
+terrain, and brightens dirt paths slightly for visibility. Two path pieces are
+mirrored to join all six neighboring hexes.
 Ownership borders, report indicators, and player labels are drawn by the game.
 These adaptations do not imply endorsement by the artist.

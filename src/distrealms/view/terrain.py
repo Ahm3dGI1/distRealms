@@ -14,6 +14,7 @@ EDGES = ((2, 3), (1, 2), (0, 1), (5, 0), (4, 5), (3, 4))
 GROUND_COLORS = {Biome.TEMPERATE: (139, 147, 105), Biome.DESERT: (222, 205, 163),
                  Biome.ALPINE: (173, 189, 197), Biome.WETLAND: (123, 137, 109)}
 SOURCE_HEX_WIDTH = 240  # Ground width inside the pack's padded 466x405 canvas.
+ROAD_DIRECTIONS = ('SE', 'NE', 'N', 'NW', 'SW', 'S')
 
 
 def variants(*prefixes):
@@ -39,6 +40,18 @@ MOUNTAIN_SPRITES = {biome: variants(*(f'Hex - Mountains, {height} ({surface})'
 WATER_SPRITES = variants('Hex - Water - Ocean')
 
 
+def reported_connections(observations):
+    connections = {}
+    for position, observation in (observations or {}).items():
+        if observation.owner is None:
+            continue
+        directions = tuple(index for index, neighbor in enumerate(position.neighbors())
+                           if neighbor in observations and observations[neighbor].owner == observation.owner)
+        if directions:
+            connections[position] = directions
+    return connections
+
+
 class TerrainRenderer:
     def __init__(self):
         self.originals = {}
@@ -53,6 +66,13 @@ class TerrainRenderer:
                 muted = pygame.transform.grayscale(original)
                 muted.set_alpha(55)
                 sprite.blit(muted, (0, 0))
+            elif name.startswith('road-'):
+                direction = name.removeprefix('road-')
+                piece = {'NW': 'NE', 'SW': 'SE'}.get(direction, direction)
+                sprite = self.original(f'Hex - Dirt Path 1 {piece}').copy()
+                sprite.fill((40, 30, 10, 0), special_flags=pygame.BLEND_RGBA_ADD)
+                if direction in ('NW', 'SW'):
+                    sprite = pygame.transform.flip(sprite, True, False)
             else:
                 filename = {'castle': 'Buildings - City with Wall (blue)',
                             'castle-red': 'Buildings - City with Wall (red)'}.get(name, name)
@@ -120,6 +140,7 @@ class TerrainRenderer:
             screen.blit(sprite, sprite.get_rect(center=(round(point.x), round(point.y))))
             if grid:
                 pygame.draw.aalines(screen, (126, 134, 114), True, self.polygon(point, camera.zoom))
+        self.draw_connections(screen, visible, camera, observations)
         if observations is not None:
             for position, point in visible:
                 observation = observations.get(position)
@@ -139,6 +160,13 @@ class TerrainRenderer:
             pygame.draw.polygon(screen, DARK, corners, 5)
             pygame.draw.polygon(screen, GOLD, corners, 3)
         screen.set_clip(None)
+
+    def draw_connections(self, screen, visible, camera, observations):
+        connections = reported_connections(observations)
+        for position, point in visible:
+            for direction in connections.get(position, ()):
+                sprite = self.tile_sprite(f'road-{ROAD_DIRECTIONS[direction]}', camera.zoom)
+                screen.blit(sprite, sprite.get_rect(center=(round(point.x), round(point.y))))
 
     def capital_marker(self, screen, point, height, index):
         text = self.label_font.render(f'P{index + 1}', True, DARK)
