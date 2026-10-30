@@ -131,6 +131,7 @@ class WorldViewer:
         hovered = self.tile_at(pygame.mouse.get_pos())
         self.art.draw(self.screen, self.world, self.camera, self.selected, hovered, self.grid, seconds,
                       self.capitals, self.observations)
+        self.draw_map_indicators()
         pygame.draw.rect(self.screen, DARK, (0, 0, width, 76))
         pygame.draw.polygon(self.screen, GOLD, self.art.polygon((28, 30), 0.15), 2)
         self.text('DistRealms', 48, 9, CARD, self.title)
@@ -150,6 +151,9 @@ class WorldViewer:
         self.screen.blit(label, label.get_rect(center=self.zoom_label.center))
         self.button(self.fit_button, 'Fit [F]')
         self.button(self.home_button, 'Home [H]')
+
+    def draw_map_indicators(self):
+        pass
 
     def draw_overlays(self):
         if self.selected is not None:

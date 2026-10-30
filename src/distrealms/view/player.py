@@ -3,7 +3,7 @@ import pygame
 from ..game.clock import TICKS_PER_SECOND
 from ..game.reports import PlayerView
 from .camera import tile_center
-from .theme import EDGE, GREEN, MUTED
+from .theme import CARD, DARK, EDGE, GOLD, GREEN, MUTED
 from .viewer import WorldViewer
 
 
@@ -110,9 +110,45 @@ class PlayerViewer(WorldViewer):
         observation = self.observations.get(self.selected)
         if observation is None:
             return ['No ownership report received.', 'Nearby owned nodes reveal this area.']
-        age = (self.view.tick - observation.observed_tick) / TICKS_PER_SECOND
-        source = 'your capital' if observation.observer == self.view.capital else f'node {observation.observer.q}, {observation.observer.r}'
-        return [f'Observed {age:.1f}s ago by {source}', 'Last reported state; it may have changed.']
+        source = self.selected if observation.owner == self.view.player_id else observation.observer
+        received = self.view.last_received.get(source)
+        if received is None:
+            return ['No report from this node yet.', 'Nearby owned nodes report this area.']
+        elapsed = self.view.tick - received
+        age = f'{elapsed / TICKS_PER_SECOND:.1f}s ago'
+        if observation.owner == self.view.player_id:
+            if elapsed >= self.view.report_timeout_ticks:
+                return [f'Last report: {age} / overdue', 'Silence does not prove the node has failed.']
+            return [f'Last report from this node: {age}', 'Updates this node and its neighbors.']
+        name = 'your capital' if source == self.view.capital else f'node {source.q}, {source.r}'
+        return [f'Source: {name}', f'Last received from source: {age}']
+
+    def draw_map_indicators(self):
+        self.screen.set_clip(self.camera.viewport)
+        for position, observation in self.observations.items():
+            if observation.owner != self.view.player_id:
+                continue
+            point = self.camera.to_screen(tile_center(position))
+            if self.camera.viewport.collidepoint(point):
+                self.draw_source_marker(position, point)
+        self.screen.set_clip(None)
+
+    def draw_source_marker(self, position, point):
+        received = self.view.last_received.get(position)
+        elapsed = None if received is None else self.view.tick - received
+        color = MUTED if elapsed is None else GOLD if elapsed >= self.view.report_timeout_ticks else GREEN
+        y = round(point.y + max(8, 30 * self.camera.zoom))
+        if self.camera.zoom < 0.48:
+            pygame.draw.circle(self.screen, CARD, (round(point.x), y), 5)
+            pygame.draw.circle(self.screen, color, (round(point.x), y), 3)
+            return
+        age = '...' if elapsed is None else f'{elapsed // TICKS_PER_SECOND}s'
+        label = self.small.render(age, True, CARD)
+        rect = pygame.Rect(0, 0, label.get_width() + 24, 22)
+        rect.midtop = round(point.x), y
+        pygame.draw.rect(self.screen, DARK, rect, border_radius=6)
+        pygame.draw.circle(self.screen, color, (rect.left + 8, rect.centery), 3)
+        self.screen.blit(label, (rect.left + 16, rect.top + 2))
 
     def log_label(self):
         if self.log_open:

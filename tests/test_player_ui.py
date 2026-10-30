@@ -132,6 +132,31 @@ class PlayerUITests(unittest.TestCase):
             self.assertIsNotNone(self.viewer.capture_blocker())
             self.assertIsNone(self.viewer.handle_click(self.viewer.capture_button.center))
 
+    def test_report_markers_only_identify_reported_owned_sources(self):
+        self.match.advance(2_500_000_000)
+        self.viewer.view = self.match.view_for(0)
+        with patch.object(self.viewer, "draw_source_marker") as marker:
+            self.viewer.draw_map_indicators()
+        self.assertEqual([call.args[0] for call in marker.call_args_list], [Hex(0, 0)])
+        self.match.start_capture(0, Hex(1, 0))
+        self.match.advance(4_500_000_000)
+        self.viewer.view = self.match.view_for(0)
+        with patch.object(self.viewer, "draw_source_marker") as marker:
+            self.viewer.draw_map_indicators()
+        self.assertEqual({call.args[0] for call in marker.call_args_list}, {Hex(0, 0), Hex(1, 0)})
+
+    def test_source_age_is_independent_of_neighbor_observation_age(self):
+        self.match.advance(2_500_000_000)
+        view = self.match.view_for(0)
+        self.viewer.view = replace(view, tick=105)
+        self.viewer.selected = Hex(0, 0)
+        notes = self.viewer.selection_notes()
+        self.assertIn("8.0s ago / overdue", notes[0])
+        self.assertIn("does not prove", notes[1])
+        self.viewer.selected = Hex(1, 0)
+        self.assertEqual(self.viewer.selection_notes(),
+                         ["Source: your capital", "Last received from source: 8.0s ago"])
+
     def test_adjacent_tiles_do_not_expose_background_at_fractional_zoom(self):
         world = World(1, 1, {Hex(0, 0): Tile(Terrain.GRASS), Hex(1, 0): Tile(Terrain.GRASS)}, ())
         camera = self.viewer.camera
