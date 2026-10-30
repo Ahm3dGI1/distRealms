@@ -1,6 +1,10 @@
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
 
 from ..world.hex import Hex
+
+if TYPE_CHECKING:
+    from .operations import OperationView
 
 
 @dataclass(frozen=True)
@@ -43,6 +47,11 @@ class PlayerView:
     tick: int
     observations: dict[Hex, Observation]
     reports: tuple[ReceivedReport, ...]
+    operations: tuple["OperationView", ...] = ()
+    reserved_slots: int = 0
+    capture_cost: int = 20
+    capture_ticks: int = 40
+    capture_slots: int = 1
 
 
 @dataclass

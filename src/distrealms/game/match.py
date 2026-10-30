@@ -1,7 +1,9 @@
 from ..world.model import World
+from ..world.hex import Hex
 from .clock import SimulationClock, TICKS_PER_SECOND
 from .network import ReportNetwork
-from .reports import PlayerView
+from .operations import CaptureOperation, OperationView
+from .reports import Completion, PlayerView
 from .rules import MatchRules
 from .state import MatchState
 
@@ -12,6 +14,7 @@ class Match:
         self.state = MatchState.from_world(world)
         self.clock = SimulationClock()
         self.network = ReportNetwork(self.state, self.rules.report_interval_ticks, self.rules.report_hop_ticks)
+        self.operations: dict[int, CaptureOperation] = {}
         for player in self.state.players.values():
             player.compute = self.rules.starting_compute
 
@@ -50,7 +53,66 @@ class Match:
             player_id, self.state.world.capitals[player_id], self.state.players[player_id].compute,
             self.income_per_second(player_id), self.task_capacity(player_id), self.state.tick,
             dict(knowledge.observations), tuple(knowledge.reports),
+            tuple(OperationView(
+                operation.id, operation.target, operation.started_tick, operation.finishes_tick,
+                operation.slots, operation.confirmed,
+                operation.completion.outcome if operation.confirmed else None,
+            ) for operation in self.operations.values() if operation.player_id == player_id),
+            self.reserved_slots(player_id), self.rules.capture_cost, self.rules.capture_ticks,
+            self.rules.capture_slots,
         )
+
+    def reserved_slots(self, player_id: int) -> int:
+        return sum(operation.slots for operation in self.operations.values()
+                   if operation.player_id == player_id and not operation.confirmed)
+
+    def start_capture(self, player_id: int, target: Hex) -> int:
+        capacity = self.task_capacity(player_id)
+        knowledge = self.network.knowledge[player_id]
+        observation = knowledge.observations.get(target)
+        if target not in self.state.nodes or observation is None or observation.owner is not None:
+            raise ValueError("Choose a reported neutral node.")
+        sources = sorted(position for position in target.neighbors()
+                         if (known := knowledge.observations.get(position)) is not None
+                         and known.owner == player_id and self.state.nodes[position].owner == player_id)
+        if not sources:
+            raise ValueError("No adjacent launch node is available.")
+        if any(operation.player_id == player_id and operation.target == target and not operation.confirmed
+               for operation in self.operations.values()):
+            raise ValueError("A capture is already assigned to this node.")
+        if capacity - self.reserved_slots(player_id) < self.rules.capture_slots:
+            raise ValueError("No free task slots. Wait for a completion report.")
+        if not self.spend_compute(player_id, self.rules.capture_cost):
+            raise ValueError("Not enough compute.")
+        operation_id = len(self.operations) + 1
+        self.operations[operation_id] = CaptureOperation(
+            operation_id, player_id, sources[0], target, self.state.tick,
+            self.state.tick + self.rules.capture_ticks, self.rules.capture_slots,
+        )
+        return operation_id
+
+    def _advance_captures(self):
+        for operation in self.operations.values():
+            if operation.completion is not None:
+                continue
+            if self.state.nodes[operation.source].owner != operation.player_id:
+                outcome = "source_lost"
+            elif self.state.tick < operation.finishes_tick:
+                continue
+            elif self.state.nodes[operation.target].owner is not None:
+                outcome = "unavailable"
+            else:
+                self.state.nodes[operation.target].owner = operation.player_id
+                outcome = "captured"
+            operation.completion = Completion(operation.id, operation.target, outcome)
+            observer = operation.target if outcome == "captured" else operation.source
+            self.network.send_completion(operation.player_id, observer, operation.completion)
+
+    def _confirm_captures(self):
+        for operation in self.operations.values():
+            received = self.network.knowledge[operation.player_id].completions.get(operation.id)
+            if received is not None and received == operation.completion:
+                operation.confirmed = True
 
     def advance(self, elapsed_ns: int):
         for _ in range(self.clock.advance(elapsed_ns)):
@@ -60,4 +122,6 @@ class Match:
                 )
                 player.compute += earned
             self.state.tick += 1
+            self._advance_captures()
             self.network.update()
+            self._confirm_captures()
