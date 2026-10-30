@@ -21,7 +21,7 @@ def variants(*prefixes):
 
 
 GRASS_SPRITES = {
-    Biome.TEMPERATE: variants('Hex - Plains (lush)', 'Hex - Hills (lush)', 'Hex - Plains (farmland)', 'Hex - Ruin (lush)'),
+    Biome.TEMPERATE: variants('Hex - Plains (lush)', 'Hex - Hills (lush)'),
     Biome.DESERT: variants('Hex - Plains (desert)', 'Hex - Hills (desert)', 'Hex - Ruin (desert)'),
     Biome.ALPINE: variants('Hex - Snow (field)', 'Hex - Snow (drifts)', 'Hex - Hills (snowy)'),
     Biome.WETLAND: variants('Hex - Plains (damp)', 'Hex - Wetlands'),

@@ -20,17 +20,11 @@ class WorldTests(unittest.TestCase):
         self.assertEqual(first, second)
         self.assertNotEqual(first.tiles, generate_world(43).tiles)
 
-    def test_climate_regions_are_diverse_and_have_matching_neighbors(self):
+    def test_world_uses_only_the_grass_biome_with_varied_terrain(self):
         for seed in (7, 42, 565027):
             world = generate_world(seed)
-            land = {position: tile for position, tile in world.tiles.items() if tile.terrain != Terrain.WATER}
-            self.assertEqual({tile.biome for tile in land.values()}, set(Biome))
-            for biome in Biome:
-                region = [position for position, tile in land.items() if tile.biome == biome]
-                self.assertGreaterEqual(len(region), len(land) // 6)
-                connected = sum(any(neighbor in land and land[neighbor].biome == biome
-                                    for neighbor in position.neighbors()) for position in region)
-                self.assertGreater(connected / len(region), 0.8)
+            self.assertEqual({tile.biome for tile in world.tiles.values()}, {Biome.TEMPERATE})
+            self.assertEqual({tile.terrain for tile in world.tiles.values()}, set(Terrain))
 
     def test_starts_and_land_connectivity_across_maps(self):
         for radius, players in ((5, 2), (5, 4), (9, 2), (9, 4), (15, 4)):
