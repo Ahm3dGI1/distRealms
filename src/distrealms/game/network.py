@@ -2,7 +2,7 @@ from collections import deque
 import heapq
 
 from ..world.hex import Hex
-from .reports import Observation, PlayerKnowledge, Report
+from .reports import Completion, Observation, PlayerKnowledge, Report
 from .state import MatchState
 
 
@@ -45,12 +45,23 @@ class ReportNetwork:
             return
         for player in self.state.players:
             for observer, route in routes_to_capital(self.state, player).items():
-                observations = tuple(
-                    (position, Observation(node.owner, observer, tick, node.capital_for))
-                    for position in (observer, *observer.neighbors())
-                    if (node := self.state.nodes.get(position)) is not None
-                )
-                self.sequence += 1
-                report = Report(self.sequence, player, route, observations)
-                delay = self.hop_ticks * max(1, len(route) - 1)
-                heapq.heappush(self.pending, (tick + delay, report.id, report))
+                self._enqueue(player, observer, route)
+
+    def send_completion(self, player: int, observer: Hex, completion: Completion) -> bool:
+        route = routes_to_capital(self.state, player).get(observer)
+        if route is None:
+            return False
+        self._enqueue(player, observer, route, (completion,))
+        return True
+
+    def _enqueue(self, player, observer, route, completions=()):
+        tick = self.state.tick
+        observations = tuple(
+            (position, Observation(node.owner, observer, tick, node.capital_for))
+            for position in (observer, *observer.neighbors())
+            if (node := self.state.nodes.get(position)) is not None
+        )
+        self.sequence += 1
+        report = Report(self.sequence, player, route, observations, completions)
+        delay = self.hop_ticks * max(1, len(route) - 1)
+        heapq.heappush(self.pending, (tick + delay, report.id, report))

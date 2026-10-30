@@ -1,6 +1,7 @@
 import unittest
 
 from src.distrealms.game.network import ReportNetwork, routes_to_capital
+from src.distrealms.game.reports import Completion
 from src.distrealms.game.state import MatchState, NodeState
 from src.distrealms.world.hex import Hex
 from src.distrealms.world.model import Terrain, Tile, World
@@ -22,6 +23,27 @@ def advance(network, ticks):
 
 
 class NetworkTests(unittest.TestCase):
+    def test_completion_follows_the_return_route_and_is_not_repeated_by_heartbeats(self):
+        network = make_network()
+        result = Completion(1, Hex(2, 0), "captured")
+        self.assertTrue(network.send_completion(0, Hex(2, 0), result))
+        advance(network, 9)
+        self.assertEqual(network.knowledge[0].completions, {})
+        advance(network, 1)
+        self.assertEqual(network.knowledge[0].completions, {1: result})
+        self.assertEqual(network.knowledge[1].completions, {})
+        advance(network, 30)
+        reports = network.knowledge[0].reports
+        self.assertTrue(reports)
+        self.assertTrue(all(not received.report.completions for received in reports))
+
+    def test_a_disconnected_node_cannot_deliver_a_completion(self):
+        network = make_network()
+        network.state.nodes[Hex(1, 0)].owner = 1
+        self.assertFalse(network.send_completion(0, Hex(2, 0), Completion(1, Hex(2, 0), "captured")))
+        advance(network, 30)
+        self.assertEqual(network.knowledge[0].completions, {})
+
     def test_reports_wait_for_route_delay_and_do_not_reveal_distant_nodes(self):
         network = make_network()
         knowledge = network.knowledge[0]

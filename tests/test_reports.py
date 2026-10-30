@@ -1,10 +1,20 @@
 import unittest
 
-from src.distrealms.game.reports import Observation, PlayerKnowledge, Report
+from src.distrealms.game.reports import Completion, Observation, PlayerKnowledge, Report
 from src.distrealms.world.hex import Hex
 
 
 class KnowledgeTests(unittest.TestCase):
+    def test_completion_is_recorded_once_even_in_a_new_report(self):
+        knowledge = PlayerKnowledge()
+        result = Completion(7, Hex(1, 0), "captured")
+        report = Report(1, 0, (Hex(0, 0),), (), (result,))
+        knowledge.receive(report, 5)
+        knowledge.receive(report, 10)
+        knowledge.receive(Report(2, 0, (Hex(0, 0),), (), (result,)), 15)
+        self.assertEqual(knowledge.completions, {7: result})
+        self.assertEqual(len(knowledge.reports), 2)
+
     def test_unknown_and_reported_neutral_are_distinct(self):
         knowledge = PlayerKnowledge()
         position = Hex(1, 0)

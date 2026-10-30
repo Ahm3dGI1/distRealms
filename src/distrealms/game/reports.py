@@ -12,11 +12,19 @@ class Observation:
 
 
 @dataclass(frozen=True)
+class Completion:
+    operation_id: int
+    target: Hex
+    outcome: str
+
+
+@dataclass(frozen=True)
 class Report:
     id: int
     player_id: int
     route: tuple[Hex, ...]
     observations: tuple[tuple[Hex, Observation], ...]
+    completions: tuple[Completion, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -42,11 +50,14 @@ class PlayerKnowledge:
     observations: dict[Hex, Observation] = field(default_factory=dict)
     reports: list[ReceivedReport] = field(default_factory=list)
     seen_reports: set[int] = field(default_factory=set)
+    completions: dict[int, Completion] = field(default_factory=dict)
 
     def receive(self, report: Report, tick: int):
         if report.id in self.seen_reports:
             return
         self.seen_reports.add(report.id)
+        for completion in report.completions:
+            self.completions.setdefault(completion.operation_id, completion)
         for position, observation in report.observations:
             previous = self.observations.get(position)
             if previous is None or observation.observed_tick >= previous.observed_tick:
