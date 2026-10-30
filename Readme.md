@@ -42,14 +42,14 @@ On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 - **Esc** closes the window.
 
 The player view starts with only your capital's ownership known. Nodes report
-every two seconds, with a half-second minimum delivery delay. Wait about 2.5 seconds
-for the first frontier report. Click a tile to see its reported owner and the
+every two seconds, with a half-second minimum delivery delay. The first frontier
+report can arrive after 2.5 seconds; message loss can postpone it. Click a tile to see its reported owner and the
 source of that information. Unconfirmed areas use muted terrain colors; terrain itself is
 public. A strong gold outline marks the selected province, while a thin light
 outline follows the pointer. The floating field card leads with reported ownership, followed by terrain,
 the reporting node and the time since its last report arrived. Reports describe the last known state,
-not a guarantee of current ownership. The top bar keeps compute, income, and total
-task capacity visible. The signal log groups recent deliveries by source and
+not a guarantee of current ownership. The top bar keeps compute, income, and free
+versus total task slots visible. Click an overdue task count to locate its node. The signal log groups recent deliveries by source and
 compares the latest two reports from that source for ownership changes. With the
 log closed, its button shows the age of the latest delivery.
 
@@ -61,7 +61,8 @@ Small markers on reported owned nodes show when the capital last received a
 report from that source. The number is receipt age, not a separate timer on each
 neighboring tile. Markers shrink to dots when zoomed out. Amber means no report
 has arrived from that source for eight seconds; it does not prove a crash or a
-capture. A node with no received report yet shows an ellipsis. Receipt tracking
+capture. A node with no received report yet shows an ellipsis, which also turns
+amber once its first report is overdue. Receipt tracking
 survives eviction from the short signal log.
 
 ## Neutral capture
@@ -84,6 +85,40 @@ lost, the work stops. A target claimed by someone else before completion stays
 with that player. Started work does not refund its cost. Captures finishing on
 the same tick resolve in operation-ID order. These cases are covered in simulation
 checks; enemy attacks cannot be issued through the current interface.
+
+## Message loss and recovery
+
+By default, each generated report has a seeded 10% chance of being dropped.
+Map reports, original task completions, and status-check replies all use this
+transport. Loss is simulated for a whole report, not independently at each hop.
+The same seed and timed commands reproduce the same loss sequence.
+
+A lost map report leaves the old map and source receipt time intact. Later
+periodic reports can refresh map knowledge, but they do not resend missing task
+completions. Eight seconds after a capture's planned finish, a missing completion
+becomes **overdue** and its slot remains reserved. This is a timeout-based failure
+detector: it flags missing evidence without claiming to know what failed. An amber
+exclamation marks the target, and the top resource bar shows an overdue count.
+
+Select that target and click **Check status**. This costs 5 compute and requires
+no free task slots. It asks the launching node for the existing operation result;
+it does not run another capture. A reply takes the usual route delay and can be
+lost or fail to arrive if the source is no longer reachable. After eight seconds
+without a reply, the card allows another paid check. There is no automatic retry,
+and a timeout never releases the slot. A delivered completion releases it once,
+even if an original result and a status-check reply both arrive.
+
+To adjust loss for testing:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --seed 42 --message-loss 0
+.\.venv\Scripts\python.exe main.py --seed 42 --message-loss 40
+```
+
+Zero disables simulated drops; 40 makes missing messages easier to encounter.
+This option accepts integers from 0 to 100. A value of 100 drops every new report,
+including the first frontier update. Status requests are scheduled directly;
+outward command transmission is not simulated.
 
 The default hexagonal world has 271 tiles. Terrain forms regions rather than being
 randomized independently for each tile. Worlds currently use only the green grass
@@ -158,6 +193,9 @@ adjacency, capacity and compute before charging; rejected commands change nothin
 It returns an operation ID. Each player's view includes only their own operation
 snapshots, with outcomes withheld until the completion report arrives. Duplicate
 completion reports cannot release slots twice or repeat a capture.
+`verify_operation(player_id, operation_id)` spends compute on an overdue task's
+status request without reserving a slot. Unknown tasks, early checks, insufficient
+compute, and checks already in progress are rejected without a charge.
 The player interface reads a snapshot from `match.view_for(0)`, which includes only
 that player's resources, received observations, and recent report history.
 
@@ -179,10 +217,14 @@ does, that report is discarded and old knowledge is retained. Newly generated
 reports can use another connected route. Transport currently abstracts the route
 into one scheduled delivery rather than moving each message edge by edge.
 
-Random message loss, task timeout/recovery, signatures, and disguised ownership
-are not implemented yet. The map already marks overdue source reports, without
-inferring why they stopped. Ordinary reports currently contain truthful observations;
-authentication and hostile reports belong to later milestones.
+Periodic reports act as heartbeats. Per-source receipt tracking is separate from
+neighbor observations: a report about a node cannot reset that node's own receipt
+timer. Each owned source starts an expectation timer when it becomes known, so a
+first report that never arrives can still become overdue.
+
+Signatures, hostile reports, disguised ownership, and variable transport jitter
+are not implemented yet. Ordinary reports currently contain truthful observations;
+authentication and deception belong to later milestones.
 
 ## Checks
 
