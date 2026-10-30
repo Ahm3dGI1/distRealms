@@ -7,6 +7,7 @@ import time
 import pygame
 
 from .game.match import Match
+from .game.rules import MatchRules
 from .view.player import PlayerViewer
 from .view.viewer import WorldViewer
 from .world.generation import DEFAULT_RADIUS, MAX_RADIUS, MIN_RADIUS, GenerationError, generate_world
@@ -18,8 +19,13 @@ def arguments():
     parser.add_argument("--radius", type=int, choices=range(MIN_RADIUS, MAX_RADIUS + 1), default=DEFAULT_RADIUS)
     parser.add_argument("--players", type=int, choices=(2, 3, 4), default=2)
     parser.add_argument("--preview", action="store_true", help="Show the full world for generation checks")
+    parser.add_argument("--message-loss", type=int, default=10, metavar="PERCENT",
+                        help="Simulated report loss from 0 to 100 percent (default: 10)")
     parser.add_argument("--screenshot", type=Path, help="Save one frame to a PNG file and exit")
-    return parser, parser.parse_args()
+    args = parser.parse_args()
+    if not 0 <= args.message_loss <= 100:
+        parser.error("--message-loss must be between 0 and 100")
+    return parser, args
 
 
 def main():
@@ -39,11 +45,12 @@ def main():
     screen = pygame.display.set_mode(size, pygame.RESIZABLE)
     pygame.display.set_caption("DistRealms - World preview" if args.preview else "DistRealms - Player view")
     clock = pygame.time.Clock()
+    rules = MatchRules(report_loss_percent=args.message_loss)
     if args.preview:
         match = None
         viewer = WorldViewer(screen, world)
     else:
-        match = Match(world)
+        match = Match(world, rules)
         viewer = PlayerViewer(screen, world, match.view_for(0))
     running = True
     dragging = False
@@ -60,7 +67,7 @@ def main():
             if args.preview:
                 viewer.replace_world(world)
             else:
-                match = Match(world)
+                match = Match(world, rules)
                 viewer.replace_match(world, match.view_for(0))
             last_update = time.monotonic_ns()
         except GenerationError:
@@ -107,10 +114,15 @@ def main():
                         elif viewer.zoom_out_button.collidepoint(event.pos):
                             viewer.camera.zoom_at(viewer.camera.viewport.center, 1 / 1.15)
                         else:
-                            target = viewer.handle_click(event.pos)
-                            if target is not None and match is not None:
+                            operation = viewer.verification_at(event.pos) if match is not None else None
+                            target = viewer.handle_click(event.pos) if operation is None else None
+                            if match is not None and (target is not None or operation is not None):
                                 try:
-                                    match.start_capture(0, target)
+                                    if operation is not None:
+                                        match.verify_operation(0, operation)
+                                    else:
+                                        match.start_capture(0, target)
+                                    viewer.view = match.view_for(0)
                                     viewer.notice = ''
                                 except ValueError as error:
                                     viewer.notice = str(error)

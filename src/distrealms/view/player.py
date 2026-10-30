@@ -2,7 +2,7 @@ import pygame
 
 from ..game.clock import TICKS_PER_SECOND
 from ..game.reports import PlayerView
-from .camera import TILE_HEIGHT, tile_center
+from .camera import TILE_HEIGHT, TILE_WIDTH, tile_center
 from .theme import CARD, DARK, EDGE, GOLD, GREEN, MUTED
 from .viewer import WorldViewer
 
@@ -30,6 +30,10 @@ class PlayerViewer(WorldViewer):
         super().layout()
         self.player_rows = []
         self.capture_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 100, 190, 32)
+        self.verify_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 118, 190, 30)
+        self.tasks_rect = self.summary_rect.copy()
+        self.tasks_rect.width //= 2
+        self.tasks_rect.left += self.tasks_rect.width
 
     def replace_match(self, world, view: PlayerView):
         self.view = view
@@ -44,7 +48,14 @@ class PlayerViewer(WorldViewer):
         x, width = self.summary_rect.left, self.summary_rect.width
         self.metric(x, 'COMPUTE', str(self.view.compute), f'+{self.view.income}/s')
         free = max(0, self.view.task_capacity - self.view.reserved_slots)
-        self.metric(x + width // 2, 'TASK SLOTS', f'{free} / {self.view.task_capacity}', 'free')
+        overdue = self.overdue_operations()
+        if overdue and self.tasks_rect.collidepoint(pygame.mouse.get_pos()):
+            pygame.draw.rect(self.screen, (50, 66, 57), self.tasks_rect.inflate(-12, -8), border_radius=6)
+        self.metric(x + width // 2, 'FREE TASK SLOTS', f'{free} / {self.view.task_capacity}',
+                    f'{len(overdue)} overdue' if overdue else '')
+
+    def overdue_operations(self):
+        return tuple(operation for operation in self.view.operations if operation.overdue(self.view.tick))
 
     def selected_operation(self):
         return next((operation for operation in reversed(self.view.operations)
@@ -61,6 +72,10 @@ class PlayerViewer(WorldViewer):
         return None
 
     def handle_click(self, point):
+        if self.tasks_rect.collidepoint(point) and self.overdue_operations():
+            self.selected = self.overdue_operations()[0].target
+            self.camera.focus(tile_center(self.selected), max(0.75, self.camera.zoom))
+            return None
         if self.selected is not None and self.capture_button.collidepoint(point):
             observation = self.observations.get(self.selected)
             if observation is not None and observation.owner is None and not self.selected_operation():
@@ -69,13 +84,32 @@ class PlayerViewer(WorldViewer):
             return None
         return super().handle_click(point)
 
+    def verification_at(self, point):
+        operation = self.selected_operation()
+        if (operation is not None and operation.overdue(self.view.tick)
+                and not operation.verification_pending(self.view.tick)
+                and self.view.compute >= self.view.verification_cost
+                and self.verify_button.collidepoint(point)):
+            return operation.id
+        return None
+
     def draw_selection(self):
         super().draw_selection()
         x, y = self.details_rect.left + 18, self.details_rect.top
         operation = self.selected_operation()
         if operation is not None:
             remaining = max(0, operation.finishes_tick - self.view.tick)
-            if remaining:
+            if operation.verification_pending(self.view.tick):
+                self.text('Checking task status...', x, y + 100, GREEN, self.small)
+                self.text('Reply pending / slot still held.', x, y + 124, MUTED, self.small)
+            elif operation.overdue(self.view.tick):
+                retried = operation.verification_deadline_tick is not None
+                self.text('Status reply overdue' if retried else 'Completion overdue', x, y + 96, GOLD, self.small)
+                cost = self.view.verification_cost
+                enabled = self.view.compute >= cost
+                label = f'Check status / {cost} compute' if enabled else f'Need {cost} compute to check'
+                self.button(self.verify_button, label, primary=True, enabled=enabled)
+            elif remaining:
                 self.text(f'Capturing / {remaining / TICKS_PER_SECOND:.1f}s left', x, y + 104, GREEN, self.small)
                 fraction = (self.view.tick - operation.started_tick) / (operation.finishes_tick - operation.started_tick)
                 pygame.draw.rect(self.screen, EDGE, (x, y + 131, 190, 5), border_radius=2)
@@ -84,6 +118,12 @@ class PlayerViewer(WorldViewer):
                 self.text('Awaiting completion report', x, y + 100, GREEN, self.small)
                 self.text('Task slot remains reserved.', x, y + 124, MUTED, self.small)
             return
+        previous = next((operation for operation in reversed(self.view.operations)
+                         if operation.target == self.selected and operation.confirmed), None)
+        if previous is not None:
+            outcome = {'captured': 'Capture confirmed', 'unavailable': 'Capture failed: target claimed',
+                       'source_lost': 'Capture stopped: source lost'}[previous.outcome]
+            self.text(outcome, x, y + 110, GREEN, self.small)
         observation = self.observations.get(self.selected)
         if observation is not None and observation.owner is None:
             blocker = self.capture_blocker()
@@ -113,11 +153,13 @@ class PlayerViewer(WorldViewer):
         source = self.selected if observation.owner == self.view.player_id else observation.observer
         received = self.view.last_received.get(source)
         if received is None:
+            if self.view.source_overdue(source):
+                return ['No report received / overdue', 'Silence does not prove the node has failed.']
             return ['No report from this node yet.', 'Nearby owned nodes report this area.']
         elapsed = self.view.tick - received
         age = f'{elapsed / TICKS_PER_SECOND:.1f}s ago'
         if observation.owner == self.view.player_id:
-            if elapsed >= self.view.report_timeout_ticks:
+            if self.view.source_overdue(source):
                 return [f'Last report: {age} / overdue', 'Silence does not prove the node has failed.']
             return [f'Last report from this node: {age}', 'Updates this node and its neighbors.']
         name = 'your capital' if source == self.view.capital else f'node {source.q}, {source.r}'
@@ -131,12 +173,22 @@ class PlayerViewer(WorldViewer):
             point = self.camera.to_screen(tile_center(position))
             if self.camera.viewport.collidepoint(point):
                 self.draw_source_marker(position, point)
+        for operation in self.overdue_operations():
+            point = self.camera.to_screen(tile_center(operation.target))
+            center = (round(point.x + TILE_WIDTH * self.camera.zoom * 0.26),
+                      round(point.y - TILE_HEIGHT * self.camera.zoom * 0.22))
+            radius = 8 if self.camera.zoom >= 0.6 else 3
+            pygame.draw.circle(self.screen, DARK, center, radius + 2)
+            pygame.draw.circle(self.screen, GOLD, center, radius)
+            if self.camera.zoom >= 0.6:
+                label = self.small.render('!', True, DARK)
+                self.screen.blit(label, label.get_rect(center=center))
         self.screen.set_clip(None)
 
     def draw_source_marker(self, position, point):
         received = self.view.last_received.get(position)
         elapsed = None if received is None else self.view.tick - received
-        color = MUTED if elapsed is None else GOLD if elapsed >= self.view.report_timeout_ticks else GREEN
+        color = GOLD if self.view.source_overdue(position) else MUTED if elapsed is None else GREEN
         bottom = point.y + TILE_HEIGHT * self.camera.zoom / 2
         if self.camera.zoom < 0.6:
             radius = max(1, round(4 * self.camera.zoom))

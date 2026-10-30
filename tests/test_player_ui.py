@@ -158,6 +158,49 @@ class PlayerUITests(unittest.TestCase):
         self.assertEqual(self.viewer.selection_notes(),
                          ["Source: your capital", "Last received from source: 8.0s ago"])
 
+    def test_overdue_capture_status_check_and_retry_are_visible_without_free_slots(self):
+        self.match.advance(2_500_000_000)
+        self.match.start_capture(0, Hex(1, 0))
+        self.match.network.loss_percent = 100
+        self.match.advance(12_000_000_000)
+        viewer = self.viewer
+        viewer.view = self.match.view_for(0)
+        viewer.view = replace(viewer.view, reserved_slots=viewer.view.task_capacity)
+        viewer.selected = None
+        viewer.handle_click(viewer.tasks_rect.center)
+        self.assertEqual(viewer.selected, Hex(1, 0))
+        self.assertFalse(viewer.map_contains(viewer.verify_button.center))
+        self.assertEqual(viewer.verification_at(viewer.verify_button.center), 1)
+        with patch.object(viewer, 'text') as text:
+            viewer.draw_selection()
+        self.assertIn('Completion overdue', [call.args[0] for call in text.call_args_list])
+        viewer.view = replace(viewer.view, compute=0)
+        self.assertIsNone(viewer.verification_at(viewer.verify_button.center))
+        self.match.verify_operation(0, 1)
+        viewer.view = self.match.view_for(0)
+        self.assertIsNone(viewer.verification_at(viewer.verify_button.center))
+        self.match.advance(8_000_000_000)
+        viewer.view = self.match.view_for(0)
+        self.assertEqual(viewer.verification_at(viewer.verify_button.center), 1)
+        with patch.object(viewer, 'text') as text:
+            viewer.draw_selection()
+        self.assertIn('Status reply overdue', [call.args[0] for call in text.call_args_list])
+        self.match.network.loss_percent = 0
+        self.match.verify_operation(0, 1)
+        self.match.advance(500_000_000)
+        viewer.view = self.match.view_for(0)
+        self.assertEqual(viewer.overdue_operations(), ())
+        with patch.object(viewer, 'text') as text:
+            viewer.draw_selection()
+        self.assertIn('Capture confirmed', [call.args[0] for call in text.call_args_list])
+
+    def test_never_received_source_report_is_labeled_overdue_without_claiming_a_crash(self):
+        self.match.network.loss_percent = 100
+        self.match.advance(8_000_000_000)
+        self.viewer.view = self.match.view_for(0)
+        self.assertEqual(self.viewer.selection_notes(),
+                         ['No report received / overdue', 'Silence does not prove the node has failed.'])
+
     def test_adjacent_tiles_do_not_expose_background_at_fractional_zoom(self):
         world = World(1, 1, {Hex(0, 0): Tile(Terrain.GRASS), Hex(1, 0): Tile(Terrain.GRASS)}, ())
         camera = self.viewer.camera
