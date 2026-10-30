@@ -43,7 +43,7 @@ class PlayerUITests(unittest.TestCase):
     def test_selecting_an_unknown_enemy_capital_does_not_reveal_its_owner(self):
         self.viewer.selected = Hex(4, 0)
         with patch.object(self.viewer, "text") as text:
-            self.viewer.draw_sidebar()
+            self.viewer.draw_overlays()
         labels = [call.args[0] for call in text.call_args_list]
         self.assertIn("Owner unknown", labels)
         self.assertFalse(any("Player 2" in label for label in labels))
@@ -52,7 +52,7 @@ class PlayerUITests(unittest.TestCase):
         self.match.advance(5_000_000_000)
         self.viewer.view = self.match.view_for(0)
         with patch.object(self.viewer, "text") as text:
-            self.viewer.draw_sidebar()
+            self.viewer.draw_summary()
         labels = [call.args[0] for call in text.call_args_list]
         self.assertIn("60", labels)
         self.assertIn("+2/s", labels)
@@ -64,8 +64,8 @@ class PlayerUITests(unittest.TestCase):
             for viewer in (PlayerViewer(surface, self.world, self.match.view_for(0)),
                            WorldViewer(surface, self.world)):
                 with self.subTest(size=size, viewer=type(viewer).__name__):
-                    panels = (viewer.summary_rect, viewer.details_rect, viewer.activity_rect, viewer.new_button)
-                    for rect in (*panels, viewer.toolbar, viewer.camera.viewport):
+                    panels = (viewer.details_rect, viewer.activity_rect, viewer.toolbar, viewer.log_button)
+                    for rect in (*panels, viewer.new_button, viewer.camera.viewport):
                         self.assertTrue(surface.get_rect().contains(rect))
                     for index, rect in enumerate(panels):
                         for other in panels[index + 1:]:
@@ -73,6 +73,21 @@ class PlayerUITests(unittest.TestCase):
                     for button in (viewer.home_button, viewer.fit_button,
                                    viewer.zoom_in_button, viewer.zoom_out_button):
                         self.assertTrue(viewer.toolbar.contains(button))
+
+    def test_overlay_hit_testing_tracks_visibility(self):
+        viewer = self.viewer
+        self.assertFalse(viewer.map_contains(viewer.details_rect.center))
+        viewer.handle_click(viewer.close_button.center)
+        self.assertIsNone(viewer.selected)
+        self.assertTrue(viewer.map_contains(viewer.details_rect.center))
+        self.assertTrue(viewer.map_contains(viewer.activity_rect.center))
+        viewer.handle_click(viewer.log_button.center)
+        self.assertTrue(viewer.log_open)
+        self.assertFalse(viewer.map_contains(viewer.activity_rect.center))
+        self.assertFalse(viewer.map_contains(viewer.toolbar.center))
+        self.assertIsNone(viewer.tile_at(viewer.activity_rect.center))
+        viewer.handle_click(viewer.log_button.center)
+        self.assertFalse(viewer.log_open)
 
     def test_adjacent_tiles_do_not_expose_background_at_fractional_zoom(self):
         world = World(1, 1, {Hex(0, 0): Tile(Terrain.GRASS), Hex(1, 0): Tile(Terrain.GRASS)}, ())

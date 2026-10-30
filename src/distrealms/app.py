@@ -7,7 +7,6 @@ import time
 import pygame
 
 from .game.match import Match
-from .view.camera import tile_center
 from .view.player import PlayerViewer
 from .view.viewer import WorldViewer
 from .world.generation import DEFAULT_RADIUS, MAX_RADIUS, MIN_RADIUS, GenerationError, generate_world
@@ -86,13 +85,16 @@ def main():
                         viewer.camera.fit(viewer.world.radius)
                     elif event.key == pygame.K_g:
                         viewer.grid = not viewer.grid
+                    elif event.key == pygame.K_l:
+                        viewer.log_open = not viewer.log_open
                     elif event.key == pygame.K_h:
                         viewer.focus_home()
                 elif event.type == pygame.MOUSEWHEEL:
                     point = pygame.mouse.get_pos()
-                    if viewer.camera.viewport.collidepoint(point):
+                    if viewer.map_contains(point):
                         viewer.camera.zoom_at(point, 1.15 ** max(-5, min(5, event.y)))
                 elif event.type == pygame.MOUSEBUTTONDOWN:
+                    map_press = viewer.map_contains(event.pos)
                     if event.button == 1:
                         if viewer.new_button.collidepoint(event.pos):
                             regenerate()
@@ -105,11 +107,8 @@ def main():
                         elif viewer.zoom_out_button.collidepoint(event.pos):
                             viewer.camera.zoom_at(viewer.camera.viewport.center, 1 / 1.15)
                         else:
-                            for capital, rect in zip(viewer.world.capitals, viewer.player_rows):
-                                if rect.collidepoint(event.pos):
-                                    viewer.selected = capital
-                                    viewer.camera.focus(tile_center(capital), max(0.65, viewer.camera.zoom))
-                    if event.button in (1, 2, 3) and viewer.camera.viewport.collidepoint(event.pos):
+                            viewer.handle_click(event.pos)
+                    if event.button in (1, 2, 3) and map_press:
                         dragging = False
                         drag_button = event.button
                         pressed_at = event.pos
