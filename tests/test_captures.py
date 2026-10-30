@@ -9,7 +9,7 @@ from src.distrealms.world.model import Terrain, Tile, World
 def make_match(**rules):
     world = World(7, 3, {position: Tile(Terrain.GRASS) for position in hexagon(3)},
                   (Hex(-2, 0), Hex(2, 0)))
-    match = Match(world, MatchRules(**rules))
+    match = Match(world, MatchRules(**{'report_loss_percent': 0, **rules}))
     match.advance(2_500_000_000)
     return match
 
@@ -132,7 +132,7 @@ class CaptureTests(unittest.TestCase):
     def test_capture_rules_require_positive_integers(self):
         for rules in ({"capture_cost": 0}, {"capture_ticks": -1}, {"capture_slots": True}):
             with self.subTest(rules=rules), self.assertRaises(ValueError):
-                MatchRules(**rules)
+                MatchRules(**{'report_loss_percent': 0, **rules})
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 import pygame
 
+from src.distrealms.game.rules import MatchRules
 from src.distrealms.game.match import Match
 from src.distrealms.view.player import PlayerViewer
 from src.distrealms.view.camera import TILE_HEIGHT, tile_center
@@ -31,7 +32,7 @@ class PlayerUITests(unittest.TestCase):
     def setUp(self):
         self.world = World(7, 4, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(5)},
                            (Hex(0, 0), Hex(4, 0)))
-        self.match = Match(self.world)
+        self.match = Match(self.world, MatchRules(report_loss_percent=0))
         self.viewer = PlayerViewer(self.screen, self.world, self.match.view_for(0))
 
     def test_hidden_capital_is_not_drawn_or_listed(self):

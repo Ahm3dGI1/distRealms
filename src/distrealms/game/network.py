@@ -1,5 +1,6 @@
 from collections import deque
 import heapq
+import random
 
 from ..world.hex import Hex
 from .reports import Completion, Observation, PlayerKnowledge, Report
@@ -23,12 +24,16 @@ def routes_to_capital(state: MatchState, player_id: int) -> dict[Hex, tuple[Hex,
 
 
 class ReportNetwork:
-    def __init__(self, state: MatchState, interval_ticks: int, hop_ticks: int):
+    def __init__(self, state: MatchState, interval_ticks: int, hop_ticks: int, loss_percent: int = 0):
         if min(interval_ticks, hop_ticks) < 1:
             raise ValueError("Report intervals and hop delays must be positive")
+        if type(loss_percent) is not int or not 0 <= loss_percent <= 100:
+            raise ValueError("Message loss must be an integer from 0 to 100")
         self.state = state
         self.interval_ticks = interval_ticks
         self.hop_ticks = hop_ticks
+        self.loss_percent = loss_percent
+        self.random = random.Random(state.world.seed ^ 0x10A5)
         self.knowledge = {player: PlayerKnowledge() for player in state.players}
         self.pending: list[tuple[int, int, Report]] = []
         self.sequence = 0
@@ -62,6 +67,8 @@ class ReportNetwork:
             if (node := self.state.nodes.get(position)) is not None
         )
         self.sequence += 1
+        if self.random.randrange(100) < self.loss_percent:
+            return
         report = Report(self.sequence, player, route, observations, completions)
         delay = self.hop_ticks * max(1, len(route) - 1)
         heapq.heappush(self.pending, (tick + delay, report.id, report))

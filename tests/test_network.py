@@ -7,13 +7,13 @@ from src.distrealms.world.hex import Hex
 from src.distrealms.world.model import Terrain, Tile, World
 
 
-def make_network():
+def make_network(loss_percent=0):
     world = World(7, 4, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(5)},
                   (Hex(0, 0), Hex(4, 0)))
     state = MatchState.from_world(world)
     state.nodes[Hex(1, 0)].owner = 0
     state.nodes[Hex(2, 0)].owner = 0
-    return ReportNetwork(state, interval_ticks=10, hop_ticks=5)
+    return ReportNetwork(state, interval_ticks=10, hop_ticks=5, loss_percent=loss_percent)
 
 
 def advance(network, ticks):
@@ -23,6 +23,32 @@ def advance(network, ticks):
 
 
 class NetworkTests(unittest.TestCase):
+    def test_complete_loss_preserves_old_map_and_drops_completions_too(self):
+        network = make_network(loss_percent=100)
+        self.assertTrue(network.send_completion(0, Hex(2, 0), Completion(1, Hex(2, 0), "captured")))
+        advance(network, 50)
+        knowledge = network.knowledge[0]
+        self.assertEqual(set(knowledge.observations), {Hex(0, 0)})
+        self.assertEqual(knowledge.completions, {})
+        self.assertEqual(knowledge.last_received, {})
+
+    def test_loss_is_seeded_and_independent_of_update_batching(self):
+        first, second = make_network(45), make_network(45)
+        advance(first, 100)
+        for _ in range(10):
+            advance(second, 10)
+        self.assertEqual(first.knowledge, second.knowledge)
+        self.assertEqual(first.pending, second.pending)
+        reliable = make_network(0)
+        advance(reliable, 100)
+        self.assertLess(len(first.knowledge[0].seen_reports), len(reliable.knowledge[0].seen_reports))
+        self.assertGreater(len(first.knowledge[0].seen_reports), 0)
+
+    def test_invalid_loss_rates_are_rejected(self):
+        for value in (-1, 101, 0.5, True):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                make_network(value)
+
     def test_completion_follows_the_return_route_and_is_not_repeated_by_heartbeats(self):
         network = make_network()
         result = Completion(1, Hex(2, 0), "captured")

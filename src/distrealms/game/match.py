@@ -13,7 +13,8 @@ class Match:
         self.rules = rules if rules is not None else MatchRules()
         self.state = MatchState.from_world(world)
         self.clock = SimulationClock()
-        self.network = ReportNetwork(self.state, self.rules.report_interval_ticks, self.rules.report_hop_ticks)
+        self.network = ReportNetwork(self.state, self.rules.report_interval_ticks,
+                                     self.rules.report_hop_ticks, self.rules.report_loss_percent)
         self.operations: dict[int, CaptureOperation] = {}
         for player in self.state.players.values():
             player.compute = self.rules.starting_compute

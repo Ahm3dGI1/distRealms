@@ -1,5 +1,6 @@
 import unittest
 
+from src.distrealms.game.rules import MatchRules
 from src.distrealms.game.match import Match
 from src.distrealms.world.hex import Hex
 from src.distrealms.world.model import Terrain, Tile, World
@@ -7,7 +8,7 @@ from src.distrealms.world.model import Terrain, Tile, World
 
 def make_match():
     return Match(World(7, 4, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(5)},
-                       (Hex(0, 0), Hex(4, 0))))
+                       (Hex(0, 0), Hex(4, 0))), MatchRules(report_loss_percent=0))
 
 
 class PlayerViewTests(unittest.TestCase):

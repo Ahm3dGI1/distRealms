@@ -1,5 +1,6 @@
 import unittest
 
+from src.distrealms.game.rules import MatchRules
 from src.distrealms.game.match import Match
 from src.distrealms.game.reports import Observation
 from src.distrealms.view.terrain import reported_connections
@@ -26,7 +27,7 @@ class ConnectionTests(unittest.TestCase):
     def test_capture_links_wait_for_a_report_and_ignore_unreported_world_truth(self):
         world = World(7, 3, {position: Tile(Terrain.GRASS) for position in hexagon(3)},
                       (Hex(-2, 0), Hex(2, 0)))
-        match = Match(world)
+        match = Match(world, MatchRules(report_loss_percent=0))
         match.advance(2_500_000_000)
         match.start_capture(0, Hex(-1, 0))
         match.advance(4_000_000_000)
