@@ -3,8 +3,9 @@
 A real-time strategy game inspired by distributed systems.
 
 The window shows Player 1's map, incoming reports, and live compute production.
-Ownership becomes known through delayed observations. Capture, AI, and online
-multiplayer are planned; there is no turn-based or hotseat mode.
+Ownership becomes known through delayed observations. You can capture neutral
+nodes, expand your reporting network, and increase compute income. Enemy takeovers,
+AI, and online multiplayer are still planned; there is no turn-based or hotseat mode.
 
 ## Run
 
@@ -42,11 +43,11 @@ On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
 
 The player view starts with only your capital's ownership known. Nodes report
 every two seconds, with a half-second minimum delivery delay. Wait about 2.5 seconds
-for the first frontier report. Click a tile to see its reported owner, observer,
-and observation age. Unconfirmed areas use muted terrain colors; terrain itself is
+for the first frontier report. Click a tile to see its reported owner and the
+source of that information. Unconfirmed areas use muted terrain colors; terrain itself is
 public. A strong gold outline marks the selected province, while a thin light
 outline follows the pointer. The floating field card leads with reported ownership, followed by terrain,
-observation age, and the reporting node. Reports describe the last known state,
+the reporting node and the time since its last report arrived. Reports describe the last known state,
 not a guarantee of current ownership. The top bar keeps compute, income, and total
 task capacity visible. The signal log groups recent deliveries by source and
 compares the latest two reports from that source for ownership changes. With the
@@ -56,8 +57,33 @@ The initial window fits the desktop. Panels adapt when resizing down to 800×600
 and a fitted map refits automatically after a resize. Panning or focusing Home
 preserves your chosen map position instead.
 
-The current prototype has no expansion controls, so reports cover the capital and
-its adjacent nodes. The backend supports multi-hop reporting as territory grows.
+Small markers on reported owned nodes show when the capital last received a
+report from that source. The number is receipt age, not a separate timer on each
+neighboring tile. Markers shrink to dots when zoomed out. Amber means no report
+has arrived from that source for eight seconds; it does not prove a crash or a
+capture. A node with no received report yet shows an ellipsis. Receipt tracking
+survives eviction from the short signal log.
+
+## Neutral capture
+
+Wait for a neutral node to be reported, select one adjacent to your territory,
+and click **Capture** in its field card. A capture costs 20 compute, takes four
+seconds, and reserves one task slot. These are provisional balancing values in
+`MatchRules`. If compute or slots are unavailable, wait before starting more work;
+there is no queue yet. Only neutral nodes can be captured in this checkpoint.
+
+A captured standard node adds 1 compute/second and one total task slot. Income
+begins on the next simulation tick. The capture's original slot stays reserved
+until its completion report reaches the capital. The card shows progress and then
+an awaiting-report state. A normal ownership observation does not substitute for
+that completion. More distant captures have longer return routes; they also
+extend your automatically reported frontier.
+
+The launching node must remain controlled throughout the operation. If it is
+lost, the work stops. A target claimed by someone else before completion stays
+with that player. Started work does not refund its cost. Captures finishing on
+the same tick resolve in operation-ID order. These cases are covered in simulation
+checks; enemy attacks cannot be issued through the current interface.
 
 The default hexagonal world has 271 tiles. Terrain forms regions rather than being
 randomized independently for each tile. Grass and forest are traversable; water
@@ -111,8 +137,13 @@ income is carried forward rather than rounded away each tick.
 when funds are insufficient. Invalid costs and unknown players raise `ValueError`.
 Future operations will use this boundary rather than deducting compute in the UI.
 
-`task_capacity(player_id)` currently returns total capacity: two slots per capital
-and one per standard node. Task scheduling and reservations are not implemented yet.
+`task_capacity(player_id)` returns total capacity: two slots per capital and one
+per standard node. `reserved_slots(player_id)` counts running and unconfirmed
+captures. `start_capture(player_id, target)` validates reported neutral ownership,
+adjacency, capacity and compute before charging; rejected commands change nothing.
+It returns an operation ID. Each player's view includes only their own operation
+snapshots, with outcomes withheld until the completion report arrives. Duplicate
+completion reports cannot release slots twice or repeat a capture.
 The player interface reads a snapshot from `match.view_for(0)`, which includes only
 that player's resources, received observations, and recent report history.
 
@@ -126,15 +157,17 @@ changed in `MatchRules`; time is measured in ten simulation ticks per second.
 
 Reports snapshot ownership when created, so a delayed report can already be stale
 on arrival. Older observations never overwrite newer ones, and duplicate report
-IDs are ignored. Recent history retains the last eight received reports.
+IDs are ignored. Recent history retains the last eight received reports, while
+per-source receipt timestamps and accepted operation results persist separately.
 
 At delivery, the route must still belong to the reporting player. If it no longer
 does, that report is discarded and old knowledge is retained. Newly generated
 reports can use another connected route. Transport currently abstracts the route
 into one scheduled delivery rather than moving each message edge by edge.
 
-Random message loss, timeout warnings, signatures, and disguised ownership are
-not implemented yet. Ordinary reports currently contain truthful observations;
+Random message loss, task timeout/recovery, signatures, and disguised ownership
+are not implemented yet. The map already marks overdue source reports, without
+inferring why they stopped. Ordinary reports currently contain truthful observations;
 authentication and hostile reports belong to later milestones.
 
 ## Checks
