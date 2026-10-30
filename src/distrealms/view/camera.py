@@ -5,17 +5,17 @@ import pygame
 from ..world.hex import Hex
 
 TILE_WIDTH = 120
-TILE_HEIGHT = 140
-ROW_HEIGHT = 105
+TILE_HEIGHT = 104
+COLUMN_WIDTH = TILE_WIDTH * 0.75
 
 
 def tile_center(position: Hex) -> pygame.Vector2:
-    return pygame.Vector2(TILE_WIDTH * (position.q + position.r / 2), ROW_HEIGHT * position.r)
+    return pygame.Vector2(COLUMN_WIDTH * position.q, TILE_HEIGHT * (position.r + position.q / 2))
 
 
 def hex_at(point: pygame.Vector2) -> Hex:
-    r = point.y / ROW_HEIGHT
-    q = point.x / TILE_WIDTH - r / 2
+    q = point.x / COLUMN_WIDTH
+    r = point.y / TILE_HEIGHT - q / 2
     s = -q - r
     iq, ir, cube_s = round(q), round(r), round(s)
     if abs(iq - q) > abs(ir - r) and abs(iq - q) > abs(cube_s - s):
@@ -39,8 +39,8 @@ class Camera:
         return (pygame.Vector2(point) - self.viewport.center) / self.zoom + self.center
 
     def fit(self, radius: int):
-        width = TILE_WIDTH * (2 * radius + 1)
-        height = ROW_HEIGHT * 2 * radius + TILE_HEIGHT
+        width = COLUMN_WIDTH * 2 * radius + TILE_WIDTH
+        height = TILE_HEIGHT * (2 * radius + 1)
         self.zoom = min((self.viewport.width - 72) / width, (self.viewport.height - 72) / height)
         self.center.update(0, 0)
         self.fitted = True

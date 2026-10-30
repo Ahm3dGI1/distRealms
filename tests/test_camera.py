@@ -2,11 +2,20 @@ import unittest
 
 import pygame
 
-from src.distrealms.view.camera import Camera, hex_at, tile_center
+from src.distrealms.view.camera import Camera, TILE_HEIGHT, TILE_WIDTH, hex_at, tile_center
 from src.distrealms.world.hex import Hex
 
 
 class CameraTests(unittest.TestCase):
+    def test_flat_hex_placement_and_picking_agree_near_all_six_edges(self):
+        origin = tile_center(Hex(0, 0))
+        for neighbor in Hex(0, 0).neighbors():
+            direction = tile_center(neighbor) - origin
+            self.assertEqual(hex_at(origin + direction * 0.45), Hex(0, 0))
+            self.assertEqual(hex_at(origin + direction * 0.55), neighbor)
+        self.assertEqual(tile_center(Hex(0, 1)), pygame.Vector2(0, TILE_HEIGHT))
+        self.assertEqual(tile_center(Hex(1, 0)), pygame.Vector2(TILE_WIDTH * 0.75, TILE_HEIGHT / 2))
+
     def test_pick_tiles_after_panning_and_zooming(self):
         camera = Camera(pygame.Rect(0, 78, 1142, 774))
         camera.fit(9)

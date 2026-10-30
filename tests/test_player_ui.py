@@ -10,7 +10,7 @@ import pygame
 
 from src.distrealms.game.match import Match
 from src.distrealms.view.player import PlayerViewer
-from src.distrealms.view.camera import TILE_HEIGHT, TILE_WIDTH, tile_center
+from src.distrealms.view.camera import TILE_HEIGHT, tile_center
 from src.distrealms.view.theme import PAPER
 from src.distrealms.view.viewer import WorldViewer
 from src.distrealms.world.hex import Hex
@@ -167,11 +167,15 @@ class PlayerUITests(unittest.TestCase):
             camera.zoom = zoom
             self.viewer.art.draw(surface, world, camera, None, None, False, 0, {})
             center = camera.to_screen(tile_center(Hex(0, 0)))
-            x = round(center.x + TILE_WIDTH * zoom / 2)
+            other = camera.to_screen(tile_center(Hex(1, 0)))
+            midpoint = (center + other) / 2
+            direction = other - center
+            tangent = pygame.Vector2(-direction.y, direction.x).normalize()
             for offset in (-0.2, 0, 0.2):
-                y = round(center.y + TILE_HEIGHT * zoom * offset)
+                point = midpoint + tangent * TILE_HEIGHT * zoom * offset
                 with self.subTest(zoom=zoom, offset=offset):
-                    self.assertNotEqual(tuple(surface.get_at((x, y)))[:3], PAPER)
+                    self.assertNotEqual(tuple(surface.get_at((round(point.x), round(point.y))))[:3], PAPER)
+
 
 
 if __name__ == "__main__":

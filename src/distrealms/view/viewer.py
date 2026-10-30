@@ -3,8 +3,8 @@ import pygame
 from ..world.hex import Hex
 from ..world.model import Terrain, World
 from .camera import Camera, hex_at, tile_center
-from .terrain import PLAYER_COLORS, SPRITES, TerrainRenderer
-from .theme import CARD, DARK, EDGE, GOLD, GREEN, INK, MUTED, PAPER, WATER, font
+from .terrain import PLAYER_COLORS, TerrainRenderer
+from .theme import CARD, DARK, EDGE, GOLD, GREEN, INK, MUTED, PAPER, font
 
 
 class WorldViewer:
@@ -187,22 +187,14 @@ class WorldViewer:
         tile = self.world.tiles[self.selected]
         self.text('NODE / ' + f'{self.selected.q}, {self.selected.r}', x, y + 15, MUTED, self.small)
         self.text(self.selection_status(), x, y + 45, font=self.heading)
-        self.text(tile.terrain.value.capitalize(), x, y + 75, MUTED)
+        self.text(f'{tile.biome.value} / {tile.terrain.value}', x, y + 75, MUTED, self.small)
         icon = pygame.Rect(rect.right - 80, y + 83, 60, 60)
         pygame.draw.circle(self.screen, (233, 235, 218), icon.center, 30)
-        name = None
-        if self.selected in self.capitals:
-            name = 'castle'
-        elif tile.terrain != Terrain.WATER:
-            names = SPRITES[tile.terrain]
-            name = names[tile.variant % len(names)]
-            if self.observations is not None and self.selected not in self.observations:
-                name += '-unknown'
-        if name:
-            sprite = self.art.sprite(name, 54)
-            self.screen.blit(sprite, sprite.get_rect(center=icon.center))
-        else:
-            pygame.draw.polygon(self.screen, WATER, self.art.polygon(icon.center, 0.32))
+        name = 'castle' if self.selected in self.capitals else self.art.tile_name(tile)
+        if self.observations is not None and self.selected not in self.observations:
+            name += '-unknown'
+        sprite = self.art.sprite(name, 54)
+        self.screen.blit(sprite, sprite.get_rect(center=icon.center))
         pygame.draw.line(self.screen, EDGE, (x, y + 153), (rect.right - 18, y + 153))
         for index, line in enumerate(self.selection_notes()):
             self.text(line, x, y + 166 + index * 23, MUTED if index else GREEN, self.small)
