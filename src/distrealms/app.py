@@ -35,7 +35,9 @@ def main():
         os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
     pygame.display.init()
     pygame.font.init()
-    screen = pygame.display.set_mode((1440, 900), pygame.RESIZABLE)
+    desktop = pygame.display.get_desktop_sizes()[0]
+    size = (min(1280, max(800, desktop[0] - 96)), min(800, max(600, desktop[1] - 128)))
+    screen = pygame.display.set_mode(size, pygame.RESIZABLE)
     pygame.display.set_caption("DistRealms - World preview" if args.preview else "DistRealms - Player view")
     clock = pygame.time.Clock()
     if args.preview:
@@ -46,8 +48,8 @@ def main():
         viewer = PlayerViewer(screen, world, match.view_for(0))
     running = True
     dragging = False
+    drag_button = None
     pressed_at = None
-    drag_distance = 0.0
     started_at = time.monotonic()
     last_update = time.monotonic_ns()
 
@@ -71,9 +73,10 @@ def main():
                 if event.type == pygame.QUIT:
                     running = False
                 elif event.type == pygame.VIDEORESIZE:
-                    screen = pygame.display.set_mode((max(1000, event.w), max(820, event.h)), pygame.RESIZABLE)
+                    screen = pygame.display.set_mode((max(800, event.w), max(600, event.h)), pygame.RESIZABLE)
                     viewer.screen = screen
                     viewer.layout()
+                    dragging, drag_button, pressed_at = False, None, None
                 elif event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         running = False
@@ -101,22 +104,24 @@ def main():
                             for capital, rect in zip(viewer.world.capitals, viewer.player_rows):
                                 if rect.collidepoint(event.pos):
                                     viewer.selected = capital
-                                    viewer.camera.center = tile_center(capital)
-                                    viewer.camera.zoom = max(0.65, viewer.camera.zoom)
+                                    viewer.camera.focus(tile_center(capital), max(0.65, viewer.camera.zoom))
                     if event.button in (1, 2, 3) and viewer.camera.viewport.collidepoint(event.pos):
-                        dragging = True
+                        dragging = False
+                        drag_button = event.button
                         pressed_at = event.pos
-                        drag_distance = 0
-                elif event.type == pygame.MOUSEMOTION and dragging:
-                    drag_distance += pygame.Vector2(event.rel).length()
-                    if drag_distance > 4:
+                elif event.type == pygame.MOUSEMOTION and pressed_at is not None:
+                    delta = pygame.Vector2(event.pos) - pressed_at
+                    if dragging:
                         viewer.camera.pan(event.rel)
-                elif event.type == pygame.MOUSEBUTTONUP and event.button in (1, 2, 3):
-                    if event.button == 1 and pressed_at is not None and drag_distance <= 4:
+                    elif delta.length() > 4:
+                        dragging = True
+                        viewer.camera.pan(delta)
+                elif event.type == pygame.MOUSEBUTTONUP and event.button == drag_button:
+                    if event.button == 1 and not dragging and pygame.Vector2(event.pos).distance_to(pressed_at) <= 4:
                         viewer.selected = viewer.tile_at(event.pos)
-                    dragging, pressed_at = False, None
+                    dragging, drag_button, pressed_at = False, None, None
                 elif event.type == pygame.WINDOWFOCUSLOST:
-                    dragging, pressed_at = False, None
+                    dragging, drag_button, pressed_at = False, None, None
             now = time.monotonic_ns()
             if match is not None:
                 match.advance(now - last_update)

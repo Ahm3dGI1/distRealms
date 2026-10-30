@@ -30,6 +30,23 @@ class CameraTests(unittest.TestCase):
         for position in (Hex(9, 0), Hex(-9, 0), Hex(0, 9), Hex(0, -9)):
             self.assertTrue(camera.viewport.collidepoint(camera.to_screen(tile_center(position))))
 
+    def test_resizing_refits_a_fitted_map(self):
+        camera = Camera(pygame.Rect(0, 78, 1142, 774))
+        camera.fit(9)
+        previous_zoom = camera.zoom
+        camera.resize(pygame.Rect(16, 88, 480, 440), 9)
+        self.assertLess(camera.zoom, previous_zoom)
+        for position in (Hex(9, 0), Hex(-9, 0), Hex(0, 9), Hex(0, -9)):
+            self.assertTrue(camera.viewport.collidepoint(camera.to_screen(tile_center(position))))
+
+    def test_resizing_preserves_a_manual_focus(self):
+        camera = Camera(pygame.Rect(0, 78, 1142, 774))
+        camera.fit(9)
+        camera.focus(tile_center(Hex(4, -2)), 0.7)
+        camera.resize(pygame.Rect(16, 88, 480, 440), 9)
+        self.assertEqual(camera.center, tile_center(Hex(4, -2)))
+        self.assertEqual(camera.zoom, 0.7)
+
 
 if __name__ == "__main__":
     unittest.main()

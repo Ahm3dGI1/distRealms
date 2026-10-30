@@ -30,6 +30,7 @@ class Camera:
     viewport: pygame.Rect
     zoom: float = 1.0
     center: pygame.Vector2 = field(default_factory=pygame.Vector2)
+    fitted: bool = False
 
     def to_screen(self, point: pygame.Vector2) -> pygame.Vector2:
         return (point - self.center) * self.zoom + self.viewport.center
@@ -42,11 +43,24 @@ class Camera:
         height = ROW_HEIGHT * 2 * radius + TILE_HEIGHT
         self.zoom = min((self.viewport.width - 72) / width, (self.viewport.height - 72) / height)
         self.center.update(0, 0)
+        self.fitted = True
+
+    def resize(self, viewport: pygame.Rect, radius: int):
+        self.viewport = viewport
+        if self.fitted:
+            self.fit(radius)
+
+    def focus(self, point, zoom: float):
+        self.center = pygame.Vector2(point)
+        self.zoom = zoom
+        self.fitted = False
 
     def zoom_at(self, point, factor: float):
         before = self.to_world(point)
         self.zoom = max(0.12, min(1.8, self.zoom * factor))
         self.center += before - self.to_world(point)
+        self.fitted = False
 
     def pan(self, delta):
         self.center -= pygame.Vector2(delta) / self.zoom
+        self.fitted = False
