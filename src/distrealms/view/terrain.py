@@ -36,6 +36,10 @@ class TerrainRenderer:
                 self.originals[name + '-unknown'] = subdued
             self.originals[name] = sprite
         self.scaled: dict[tuple[str, int], pygame.Surface] = {}
+        self.land_colors = {
+            False: self.originals['grass'].get_at((60, 20)),
+            True: self.originals['grass-unknown'].get_at((60, 20)),
+        }
         self.label_font = font(12, bold=True)
 
     def sprite(self, name: str, height: int) -> pygame.Surface:
@@ -72,7 +76,7 @@ class TerrainRenderer:
         for position, point in visible:
             tile = world.tiles[position]
             unknown = observations is not None and position not in observations
-            base = WATER if tile.terrain == Terrain.WATER else ((110, 142, 110) if unknown else (77, 142, 80))
+            base = WATER if tile.terrain == Terrain.WATER else self.land_colors[unknown]
             pygame.draw.polygon(screen, base, self.polygon(point, camera.zoom))
         for position, point in visible:
             tile = world.tiles[position]

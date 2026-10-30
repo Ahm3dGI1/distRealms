@@ -86,7 +86,7 @@ def main():
                         viewer.camera.fit(viewer.world.radius)
                     elif event.key == pygame.K_g:
                         viewer.grid = not viewer.grid
-                    elif event.key == pygame.K_h and not args.preview:
+                    elif event.key == pygame.K_h:
                         viewer.focus_home()
                 elif event.type == pygame.MOUSEWHEEL:
                     point = pygame.mouse.get_pos()
@@ -98,8 +98,12 @@ def main():
                             regenerate()
                         elif viewer.fit_button.collidepoint(event.pos):
                             viewer.camera.fit(viewer.world.radius)
-                        elif not args.preview and viewer.home_button.collidepoint(event.pos):
+                        elif viewer.home_button.collidepoint(event.pos):
                             viewer.focus_home()
+                        elif viewer.zoom_in_button.collidepoint(event.pos):
+                            viewer.camera.zoom_at(viewer.camera.viewport.center, 1.15)
+                        elif viewer.zoom_out_button.collidepoint(event.pos):
+                            viewer.camera.zoom_at(viewer.camera.viewport.center, 1 / 1.15)
                         else:
                             for capital, rect in zip(viewer.world.capitals, viewer.player_rows):
                                 if rect.collidepoint(event.pos):

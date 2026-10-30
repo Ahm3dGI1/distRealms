@@ -3,7 +3,8 @@ import pygame
 from ..game.clock import TICKS_PER_SECOND
 from ..game.reports import PlayerView
 from .camera import tile_center
-from .viewer import INK, MUTED, PAPER, WorldViewer
+from .theme import GREEN, MUTED
+from .viewer import WorldViewer
 
 
 class PlayerViewer(WorldViewer):
@@ -14,7 +15,7 @@ class PlayerViewer(WorldViewer):
 
     @property
     def subtitle(self):
-        return f"Player {self.view.player_id + 1} / Reports"
+        return f'Player {self.view.player_id + 1} / Your realm'
 
     @property
     def observations(self):
@@ -31,7 +32,10 @@ class PlayerViewer(WorldViewer):
     def layout(self):
         super().layout()
         self.player_rows = []
-        self.home_button = pygame.Rect(self.sidebar.x + 32, 648, 234, 36)
+        self.details_rect.top = self.summary_rect.bottom + 12
+        self.details_rect.height = 232 if self.screen.get_height() < 760 else 260
+        self.activity_rect.top = self.details_rect.bottom + 12
+        self.activity_rect.height = self.new_button.top - self.activity_rect.top - 12
 
     def replace_match(self, world, view: PlayerView):
         self.view = view
@@ -40,51 +44,60 @@ class PlayerViewer(WorldViewer):
 
     def focus_home(self):
         self.selected = self.view.capital
-        self.camera.center = tile_center(self.view.capital)
-        self.camera.zoom = max(0.7, self.camera.zoom)
+        self.camera.focus(tile_center(self.view.capital), 0.75)
 
-    def draw_sidebar(self):
-        pygame.draw.rect(self.screen, PAPER, self.sidebar)
-        x = self.sidebar.x + 25
-        self.text(f"Player {self.view.player_id + 1}", x, 106, font=self.heading)
-        self.text(f"Compute: {self.view.compute}", x, 145, font=self.heading)
-        self.text(f"Income: +{self.view.income}/s", x, 180)
-        self.text(f"Total task slots: {self.view.task_capacity}", x, 210, MUTED, self.small)
-        pygame.draw.line(self.screen, (208, 211, 192), (x, 242), (self.sidebar.right - 25, 242))
-        if self.selected is not None:
-            tile = self.world.tiles[self.selected]
-            observation = self.observations.get(self.selected)
-            self.text(tile.terrain.value, x, 260, font=self.heading)
-            self.text(f"Hex {self.selected.q}, {self.selected.r}", x, 294, MUTED)
-            if not tile.terrain.passable:
-                self.text("Impassable terrain", x, 330)
-            elif observation is None:
-                self.text("Owner unknown", x, 330)
-                self.text("No observation received.", x, 362, MUTED, self.small)
-            else:
-                owner = "Neutral" if observation.owner is None else f"Player {observation.owner + 1}"
-                self.text(f"Reported owner: {owner}", x, 330)
-                observer = observation.observer
-                self.text(f"Observed from {observer.q}, {observer.r}", x, 362, MUTED, self.small)
-                age = (self.view.tick - observation.observed_tick) / TICKS_PER_SECOND
-                self.text(f"Observation age: {age:.1f}s", x, 389, MUTED, self.small)
-        else:
-            self.text("Your known map", x, 260, font=self.heading)
-            self.text("Select a tile to inspect its reports.", x, 300, MUTED, self.small)
-        pygame.draw.line(self.screen, (208, 211, 192), (x, 427), (self.sidebar.right - 25, 427))
-        self.text("Recent reports", x, 446, font=self.heading)
-        if self.notice:
-            self.text(self.notice, x, 482, (148, 68, 52), self.small)
-        elif not self.view.reports:
-            self.text("Waiting for the first report...", x, 482, MUTED, self.small)
-        for index, received in enumerate(reversed(self.view.reports[-3:] if not self.notice else ())):
+    def draw_summary(self):
+        rect = self.summary_rect
+        self.text('YOUR NETWORK', rect.left + 16, rect.top + 12, MUTED, self.small)
+        self.text(str(self.view.compute), rect.left + 16, rect.top + 33, font=self.number)
+        value_width = self.number.size(str(self.view.compute))[0]
+        self.text('compute', rect.left + value_width + 24, rect.top + 49, MUTED, self.small)
+        self.text(f'+{self.view.income}/s', rect.right - 72, rect.top + 41, GREEN, self.heading)
+        self.text(f'{self.view.task_capacity} total slots', rect.left + 16, rect.top + 79, MUTED, self.small)
+        count = len(self.observations)
+        known = f'{count} known node' + ('s' if count != 1 else '')
+        self.text(known, rect.right - self.small.size(known)[0] - 16, rect.top + 79, MUTED, self.small)
+
+    def selection_status(self):
+        tile = self.world.tiles[self.selected]
+        observation = self.observations.get(self.selected)
+        if not tile.terrain.passable:
+            return 'Impassable terrain'
+        if observation is None:
+            return 'Owner unknown'
+        if observation.owner is None:
+            return 'Neutral / reported'
+        if observation.owner == self.view.player_id:
+            return 'Your capital' if self.selected in self.capitals else 'Your province'
+        return f'Player {observation.owner + 1} / reported'
+
+    def selection_rows(self):
+        tile = self.world.tiles[self.selected]
+        rows = [('Terrain', tile.terrain.value)]
+        if not tile.terrain.passable:
+            return rows
+        observation = self.observations.get(self.selected)
+        if observation is None:
+            return rows + [('Information', 'Not observed')]
+        observer = observation.observer
+        source = 'Capital' if observer == self.view.capital else f'{observer.q}, {observer.r}'
+        age = (self.view.tick - observation.observed_tick) / TICKS_PER_SECOND
+        return rows + [('Reported by', source), ('Observation age', f'{age:.1f}s')]
+
+    def draw_activity(self):
+        rect = self.activity_rect
+        self.text('Incoming reports', rect.left + 16, rect.top + 12, font=self.heading)
+        if not self.view.reports:
+            self.text('Waiting for the first report...', rect.left + 16, rect.top + 46, MUTED, self.small)
+            return
+        count = min(3, max(0, (rect.height - 38) // 36))
+        for index, received in enumerate(reversed(self.view.reports[-count:] if count else ())):
             origin = received.report.route[0]
             age = (self.view.tick - received.received_tick) / TICKS_PER_SECOND
-            self.text(f"{age:.1f}s ago  /  from {origin.q}, {origin.r}", x, 480 + index * 23, MUTED, self.small)
-        self.button(self.new_button, "New world  [R]", primary=True)
-        self.button(self.fit_button, "Fit map  [F]")
-        self.button(self.home_button, "Find capital  [H]")
-        self.text("G  Show / hide hex grid", x, 705, MUTED, self.small)
-        self.text("Esc  Close", x, 730, MUTED, self.small)
-        self.text("Player view / reporting prototype", x, self.screen.get_height() - 66, INK, self.small)
-        self.text("Capture operations come next.", x, self.screen.get_height() - 43, MUTED, self.small)
+            source = 'Capital' if origin == self.view.capital else f'Node {origin.q}, {origin.r}'
+            y = rect.top + 42 + index * 36
+            pygame.draw.circle(self.screen, GREEN, (rect.left + 20, y + 7), 3)
+            self.text(source, rect.left + 32, y - 3)
+            time = f'{age:.1f}s ago'
+            self.text(time, rect.right - 16 - self.small.size(time)[0], y, MUTED, self.small)
+            self.text(f'{len(received.report.observations)} node observations', rect.left + 32, y + 16, MUTED, self.small)

@@ -9,6 +9,9 @@ import pygame
 
 from src.distrealms.game.match import Match
 from src.distrealms.view.player import PlayerViewer
+from src.distrealms.view.camera import TILE_HEIGHT, TILE_WIDTH, tile_center
+from src.distrealms.view.theme import PAPER
+from src.distrealms.view.viewer import WorldViewer
 from src.distrealms.world.hex import Hex
 from src.distrealms.world.model import Terrain, Tile, World
 
@@ -51,9 +54,41 @@ class PlayerUITests(unittest.TestCase):
         with patch.object(self.viewer, "text") as text:
             self.viewer.draw_sidebar()
         labels = [call.args[0] for call in text.call_args_list]
-        self.assertIn("Compute: 60", labels)
-        self.assertIn("Income: +2/s", labels)
+        self.assertIn("60", labels)
+        self.assertIn("+2/s", labels)
         self.assertNotIn("Waiting for the first report...", labels)
+
+    def test_panels_and_controls_fit_small_and_large_windows(self):
+        for size in ((800, 600), (960, 640), (1280, 800), (1920, 1080)):
+            surface = pygame.Surface(size)
+            for viewer in (PlayerViewer(surface, self.world, self.match.view_for(0)),
+                           WorldViewer(surface, self.world)):
+                with self.subTest(size=size, viewer=type(viewer).__name__):
+                    panels = (viewer.summary_rect, viewer.details_rect, viewer.activity_rect, viewer.new_button)
+                    for rect in (*panels, viewer.toolbar, viewer.camera.viewport):
+                        self.assertTrue(surface.get_rect().contains(rect))
+                    for index, rect in enumerate(panels):
+                        for other in panels[index + 1:]:
+                            self.assertFalse(rect.colliderect(other))
+                    for button in (viewer.home_button, viewer.fit_button,
+                                   viewer.zoom_in_button, viewer.zoom_out_button):
+                        self.assertTrue(viewer.toolbar.contains(button))
+
+    def test_adjacent_tiles_do_not_expose_background_at_fractional_zoom(self):
+        world = World(1, 1, {Hex(0, 0): Tile(Terrain.GRASS), Hex(1, 0): Tile(Terrain.GRASS)}, ())
+        camera = self.viewer.camera
+        camera.viewport = pygame.Rect(0, 0, 500, 400)
+        camera.center.update(0, 0)
+        surface = pygame.Surface((500, 400))
+        for zoom in (0.19, 0.37, 0.63, 1.15):
+            camera.zoom = zoom
+            self.viewer.art.draw(surface, world, camera, None, None, False, 0, {})
+            center = camera.to_screen(tile_center(Hex(0, 0)))
+            x = round(center.x + TILE_WIDTH * zoom / 2)
+            for offset in (-0.2, 0, 0.2):
+                y = round(center.y + TILE_HEIGHT * zoom * offset)
+                with self.subTest(zoom=zoom, offset=offset):
+                    self.assertNotEqual(tuple(surface.get_at((x, y)))[:3], PAPER)
 
 
 if __name__ == "__main__":
