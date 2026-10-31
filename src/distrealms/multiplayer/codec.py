@@ -28,8 +28,32 @@ def observations_data(observations):
 
 
 def read_observations(data):
-    return tuple((Hex(q, r), Observation(owner, Hex(oq, or_), tick, capital))
-                 for q, r, owner, oq, or_, tick, capital in data)
+    return tuple((Hex(q, r), Observation(owner, Hex(observer_q, observer_r), tick, capital))
+                 for q, r, owner, observer_q, observer_r, tick, capital in data)
+
+
+def report_data(received):
+    report = received.report
+    return {
+        'id': report.id,
+        'player_id': report.player_id,
+        'route': [[p.q, p.r] for p in report.route],
+        'observations': observations_data(report.observations),
+        'completions': [[c.operation_id, c.target.q, c.target.r, c.outcome] for c in report.completions],
+        'received_tick': received.received_tick,
+    }
+
+
+def read_report(data):
+    report = Report(
+        id=data['id'],
+        player_id=data['player_id'],
+        route=tuple(Hex(*position) for position in data['route']),
+        observations=read_observations(data['observations']),
+        completions=tuple(Completion(operation_id, Hex(q, r), outcome)
+                          for operation_id, q, r, outcome in data['completions']),
+    )
+    return ReceivedReport(report, data['received_tick'])
 
 
 def view_data(view):
@@ -40,14 +64,7 @@ def view_data(view):
         data[name] = [[p.q, p.r, tick] for p, tick in getattr(view, name).items()]
     data['operations'] = [asdict(operation) | {'target': [operation.target.q, operation.target.r]}
                           for operation in view.operations]
-    data['reports'] = [{
-        'id': received.report.id, 'player_id': received.report.player_id,
-        'route': [[p.q, p.r] for p in received.report.route],
-        'observations': observations_data(received.report.observations),
-        'completions': [[c.operation_id, c.target.q, c.target.r, c.outcome]
-                        for c in received.report.completions],
-        'received_tick': received.received_tick,
-    } for received in view.reports]
+    data['reports'] = [report_data(received) for received in view.reports]
     return data
 
 
@@ -59,9 +76,5 @@ def read_view(data):
         values[name] = {Hex(q, r): tick for q, r, tick in data[name]}
     values['operations'] = tuple(OperationView(**(operation | {'target': Hex(*operation['target'])}))
                                  for operation in data['operations'])
-    values['reports'] = tuple(ReceivedReport(Report(
-        report['id'], report['player_id'], tuple(Hex(*p) for p in report['route']),
-        read_observations(report['observations']),
-        tuple(Completion(id_, Hex(q, r), outcome) for id_, q, r, outcome in report['completions']),
-    ), report['received_tick']) for report in data['reports'])
+    values['reports'] = tuple(read_report(report) for report in data['reports'])
     return PlayerView(**values)

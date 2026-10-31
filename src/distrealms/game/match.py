@@ -51,21 +51,40 @@ class Match:
             raise ValueError("Unknown player")
         knowledge = self.network.knowledge[player_id]
         return PlayerView(
-            player_id, self.state.world.capitals[player_id], self.state.players[player_id].compute,
-            self.income_per_second(player_id), self.task_capacity(player_id), self.state.tick,
-            dict(knowledge.observations), tuple(knowledge.reports),
-            tuple(OperationView(
-                operation.id, operation.target, operation.started_tick, operation.finishes_tick,
-                operation.slots, operation.confirmed,
-                operation.completion.outcome if operation.confirmed else None,
-                operation.finishes_tick + self.rules.completion_timeout_ticks,
-                (operation.verification_started_tick + self.rules.verification_timeout_ticks
-                 if operation.verification_started_tick is not None else None),
-            ) for operation in self.operations.values() if operation.player_id == player_id),
-            self.reserved_slots(player_id), self.rules.capture_cost, self.rules.capture_ticks,
-            self.rules.capture_slots,
-            dict(knowledge.last_received), self.rules.report_timeout_ticks,
-            dict(knowledge.source_expected_since), self.rules.verification_cost,
+            player_id=player_id,
+            capital=self.state.world.capitals[player_id],
+            compute=self.state.players[player_id].compute,
+            income=self.income_per_second(player_id),
+            task_capacity=self.task_capacity(player_id),
+            tick=self.state.tick,
+            observations=dict(knowledge.observations),
+            reports=tuple(knowledge.reports),
+            operations=tuple(self._operation_view(operation) for operation in self.operations.values()
+                             if operation.player_id == player_id),
+            reserved_slots=self.reserved_slots(player_id),
+            capture_cost=self.rules.capture_cost,
+            capture_ticks=self.rules.capture_ticks,
+            capture_slots=self.rules.capture_slots,
+            last_received=dict(knowledge.last_received),
+            report_timeout_ticks=self.rules.report_timeout_ticks,
+            source_expected_since=dict(knowledge.source_expected_since),
+            verification_cost=self.rules.verification_cost,
+        )
+
+    def _operation_view(self, operation: CaptureOperation) -> OperationView:
+        verification_deadline = None
+        if operation.verification_started_tick is not None:
+            verification_deadline = operation.verification_started_tick + self.rules.verification_timeout_ticks
+        return OperationView(
+            id=operation.id,
+            target=operation.target,
+            started_tick=operation.started_tick,
+            finishes_tick=operation.finishes_tick,
+            slots=operation.slots,
+            confirmed=operation.confirmed,
+            outcome=operation.completion.outcome if operation.confirmed else None,
+            timeout_tick=operation.finishes_tick + self.rules.completion_timeout_ticks,
+            verification_deadline_tick=verification_deadline,
         )
 
     def reserved_slots(self, player_id: int) -> int:
