@@ -199,6 +199,7 @@ src/distrealms/world/       Hex coordinates, terrain model, generator
 src/distrealms/game/        Match state, clock, economy, knowledge, report routing
 src/distrealms/view/        Camera, sprite rendering, map interface
 src/distrealms/multiplayer/ Local host, client, JSON snapshots, two-window launcher
+src/distrealms/cli.py       Launch options and argument validation
 src/distrealms/app.py       Local/shared mode setup, input, and drawing loop
 tests/                     Simulation, reporting, and interface checks
 main.py                    Entry point

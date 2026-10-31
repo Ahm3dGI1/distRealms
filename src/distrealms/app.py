@@ -1,11 +1,10 @@
-import argparse
 import os
-from pathlib import Path
 import random
 import time
 
 import pygame
 
+from .cli import arguments
 from .game.match import Match
 from .game.rules import MatchRules
 from .multiplayer.client import MatchClient
@@ -13,33 +12,7 @@ from .multiplayer.launcher import launch_test
 from .multiplayer.server import LocalHost
 from .view.player import PlayerViewer
 from .view.viewer import WorldViewer
-from .world.generation import DEFAULT_RADIUS, MAX_RADIUS, MIN_RADIUS, GenerationError, generate_world
-
-
-def arguments():
-    parser = argparse.ArgumentParser(description="DistRealms reporting prototype")
-    parser.add_argument("--seed", type=int, help="Reuse a seed to reproduce a world")
-    parser.add_argument("--radius", type=int, choices=range(MIN_RADIUS, MAX_RADIUS + 1), default=DEFAULT_RADIUS)
-    parser.add_argument("--players", type=int, choices=(2, 3, 4), default=2)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--preview", action="store_true", help="Show the full world for generation checks")
-    mode.add_argument("--test-match", action="store_true", help="Open two player windows in one local match")
-    mode.add_argument("--host", action="store_true", help="Run a local test host without a game window")
-    mode.add_argument("--join", action="store_true", help="Join a local test host as the next player")
-    parser.add_argument("--port", type=int, default=49720, help="Local host/join port (default: 49720)")
-    parser.add_argument("--message-loss", type=int, default=10, metavar="PERCENT",
-                        help="Simulated report loss from 0 to 100 percent (default: 10)")
-    parser.add_argument("--screenshot", type=Path, help="Save one frame to a PNG file and exit")
-    args = parser.parse_args()
-    if not 0 <= args.message_loss <= 100:
-        parser.error("--message-loss must be between 0 and 100")
-    if not 1 <= args.port <= 65535:
-        parser.error("--port must be between 1 and 65535")
-    if (args.host or args.test_match) and args.players != 2:
-        parser.error("Shared testing currently supports exactly two players")
-    if args.screenshot and (args.host or args.test_match):
-        parser.error("--screenshot needs a single game or preview window")
-    return parser, args
+from .world.generation import GenerationError, generate_world
 
 
 def main():
@@ -86,7 +59,12 @@ def main():
         left = 32 if player_id == 0 else max(32, desktop[0] - size[0] - 32)
         os.environ['SDL_VIDEO_WINDOW_POS'] = f'{left},64'
     screen = pygame.display.set_mode(size, pygame.RESIZABLE)
-    caption = 'World preview' if args.preview else f'Shared test - Player {player_id + 1}' if remote else 'Player view'
+    if args.preview:
+        caption = 'World preview'
+    elif remote is not None:
+        caption = f'Shared test - Player {player_id + 1}'
+    else:
+        caption = 'Player view'
     pygame.display.set_caption(f'DistRealms - {caption}')
     clock = pygame.time.Clock()
     if args.preview:
