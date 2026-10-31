@@ -6,10 +6,10 @@ from ..game.reports import Observation
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 from .camera import Camera, TILE_HEIGHT, TILE_WIDTH, tile_center
-from .theme import DARK, GOLD, PAPER, font
+from .theme import DARK, PAPER, font
 
 ART_DIRECTORY = Path(__file__).resolve().parents[3] / 'assets' / 'world-map'
-PLAYER_COLORS = ((227, 177, 79), (112, 173, 211), (192, 119, 139), (166, 149, 200))
+PLAYER_COLORS = ((211, 78, 74), (112, 173, 211), (192, 119, 139), (166, 149, 200))
 GROUND_COLORS = {Biome.TEMPERATE: (139, 147, 105), Biome.DESERT: (222, 205, 163),
                  Biome.ALPINE: (173, 189, 197), Biome.WETLAND: (123, 137, 109)}
 SOURCE_HEX_WIDTH = 240  # Ground width inside the pack's padded 466x405 canvas.
@@ -157,7 +157,7 @@ class TerrainRenderer:
         if selected is not None:
             corners = self.polygon(camera.to_screen(tile_center(selected)), camera.zoom)
             pygame.draw.polygon(screen, DARK, corners, 5)
-            pygame.draw.polygon(screen, GOLD, corners, 3)
+            pygame.draw.polygon(screen, (255, 255, 255), corners, 3)
         screen.set_clip(None)
 
     def draw_connections(self, screen, visible, camera, observations):
