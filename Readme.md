@@ -5,7 +5,8 @@ A real-time strategy game inspired by distributed systems.
 The window shows Player 1's map, incoming reports, and live compute production.
 Ownership becomes known through delayed observations. You can capture neutral
 nodes, expand your reporting network, and increase compute income. Enemy takeovers,
-AI, and online multiplayer are still planned; there is no turn-based or hotseat mode.
+AI, and internet multiplayer are still planned. A local two-window shared-match
+test mode is available; there is no turn-based or hotseat mode.
 
 ## Run
 
@@ -30,6 +31,47 @@ The original full-map generator view is available for development:
 ```
 
 On macOS/Linux, use `.venv/bin/python` in place of `.\.venv\Scripts\python.exe`.
+
+## Two-window shared testing
+
+Start one match with two independent player windows:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --test-match --seed 42
+```
+
+For reliable capture testing, add `--message-loss 0`; increase it to exercise
+missing reports and recovery. Map size, seed, and simulated loss are chosen by
+the launcher. It starts one local host on an available port and opens Player 1
+and Player 2 in separate processes. Each window controls its own capital, compute,
+captures, and status checks. The match clock waits for both players to connect.
+
+Closing either window ends play in the other, which keeps its last view available
+for inspection. Close both windows and run the command again to restart. The
+launcher cleans up its host and player processes when it exits. Regeneration with
+**R** is disabled in shared windows so one player cannot restart the other's game.
+
+You can also run the host separately, then run the join command in two terminals:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --host --seed 42 --message-loss 0
+.\.venv\Scripts\python.exe main.py --join
+```
+
+Host/join defaults to port 49720; use the same `--port` value for all three
+processes to choose another. The host's map and loss settings apply to both
+players. Connections currently stay on this computer through `127.0.0.1`.
+Internet hosting, reconnection, and a menu are not implemented yet. Shared testing
+currently supports two players and neutral expansion; enemy takeovers and victory
+remain future work.
+
+The host runs the only simulation. Clients send capture/status-check commands
+and receive private player snapshots about ten times a second. Public terrain
+is sent once, without the generation seed or unreported capital locations.
+Commands are bound to the connected player and repeated command IDs cannot charge
+twice. Clients never advance their own copy of the match. The real connection is
+separate from the host's simulated report delay/loss, so a command being accepted
+does not mean its in-game completion has reached the capital.
 
 ## Map controls
 
@@ -144,7 +186,8 @@ three tiles. These checks reduce bad starts; economic and combat balance still
 need playtesting.
 
 Radius can be 5–20 and generation can place 2–4 capitals. The `--players` option
-sets starting capitals, not active opponents yet. Only `--preview` shows every
+sets starting capitals in local mode, not AI opponents. Shared testing requires
+exactly two players, each controlled through their own window. Only `--preview` shows every
 capital; the normal player view draws capitals that have actually been reported.
 
 ## Project layout
@@ -155,7 +198,8 @@ assets/kenney/hexagon-pack/  Previous artwork, retained with its CC0 license
 src/distrealms/world/       Hex coordinates, terrain model, generator
 src/distrealms/game/        Match state, clock, economy, knowledge, report routing
 src/distrealms/view/        Camera, sprite rendering, map interface
-src/distrealms/app.py       Preview input and real-time drawing loop
+src/distrealms/multiplayer/ Local host, client, JSON snapshots, two-window launcher
+src/distrealms/app.py       Local/shared mode setup, input, and drawing loop
 tests/                     Simulation, reporting, and interface checks
 main.py                    Entry point
 ```
