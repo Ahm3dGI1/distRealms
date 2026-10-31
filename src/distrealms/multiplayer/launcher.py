@@ -19,10 +19,12 @@ def launch_test(world, rules):
             processes.append(subprocess.Popen(
                 [sys.executable, str(root / 'main.py'), '--join', '--port', str(host.port)], cwd=root,
             ))
-        while any(process.poll() is None for process in processes):
-            if any(process.poll() not in (None, 0) for process in processes):
+        while True:
+            exit_codes = [process.poll() for process in processes]
+            if any(code not in (None, 0) for code in exit_codes):
                 raise RuntimeError('A player window could not start.')
-            if not thread.is_alive() or (not host.started and any(p.poll() is not None for p in processes)):
+            if (all(code is not None for code in exit_codes) or not thread.is_alive()
+                    or (not host.started and any(code is not None for code in exit_codes))):
                 break
             time.sleep(0.1)
     finally:
