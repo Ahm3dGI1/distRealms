@@ -9,6 +9,7 @@ from .theme import CARD, DARK, EDGE, GOLD, GREEN, INK, MUTED, PAPER, font
 
 class WorldViewer:
     subtitle = 'World preview'
+    can_regenerate = True
 
     def __init__(self, screen: pygame.Surface, world: World):
         self.screen = screen
@@ -30,6 +31,10 @@ class WorldViewer:
     @property
     def observations(self):
         return None
+
+    @property
+    def map_label(self):
+        return f'World {self.world.seed}'
 
     @property
     def capitals(self):
@@ -137,10 +142,11 @@ class WorldViewer:
         self.text('DistRealms', 48, 9, CARD, self.title)
         self.text(self.subtitle, 49, 43, (178, 195, 174), self.small)
         self.draw_summary()
-        self.button(self.new_button, 'New world [R]')
+        self.button(self.new_button, 'New world [R]' if self.can_regenerate else 'Shared match',
+                    enabled=self.can_regenerate)
         self.draw_overlays()
         self.panel(self.hint_rect)
-        hint = self.notice or f'World {self.world.seed}  /  Drag to pan  /  G: grid'
+        hint = self.notice or f'{self.map_label}  /  Drag to pan  /  G: grid'
         self.text(hint, self.hint_rect.left + 12, self.hint_rect.top + 7, MUTED, self.small)
         if self.selected is None:
             self.text('Select a node to read its latest information', 20, height - 43, MUTED, self.small)

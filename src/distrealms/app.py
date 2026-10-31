@@ -8,6 +8,9 @@ import pygame
 
 from .game.match import Match
 from .game.rules import MatchRules
+from .multiplayer.client import MatchClient
+from .multiplayer.launcher import launch_test
+from .multiplayer.server import LocalHost
 from .view.player import PlayerViewer
 from .view.viewer import WorldViewer
 from .world.generation import DEFAULT_RADIUS, MAX_RADIUS, MIN_RADIUS, GenerationError, generate_world
@@ -18,22 +21,57 @@ def arguments():
     parser.add_argument("--seed", type=int, help="Reuse a seed to reproduce a world")
     parser.add_argument("--radius", type=int, choices=range(MIN_RADIUS, MAX_RADIUS + 1), default=DEFAULT_RADIUS)
     parser.add_argument("--players", type=int, choices=(2, 3, 4), default=2)
-    parser.add_argument("--preview", action="store_true", help="Show the full world for generation checks")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true", help="Show the full world for generation checks")
+    mode.add_argument("--test-match", action="store_true", help="Open two player windows in one local match")
+    mode.add_argument("--host", action="store_true", help="Run a local test host without a game window")
+    mode.add_argument("--join", action="store_true", help="Join a local test host as the next player")
+    parser.add_argument("--port", type=int, default=49720, help="Local host/join port (default: 49720)")
     parser.add_argument("--message-loss", type=int, default=10, metavar="PERCENT",
                         help="Simulated report loss from 0 to 100 percent (default: 10)")
     parser.add_argument("--screenshot", type=Path, help="Save one frame to a PNG file and exit")
     args = parser.parse_args()
     if not 0 <= args.message_loss <= 100:
         parser.error("--message-loss must be between 0 and 100")
+    if not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
+    if (args.host or args.test_match) and args.players != 2:
+        parser.error("Shared testing currently supports exactly two players")
+    if args.screenshot and (args.host or args.test_match):
+        parser.error("--screenshot needs a single game or preview window")
     return parser, args
 
 
 def main():
     parser, args = arguments()
-    seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1_000_000)
+    remote = None
+    rules = MatchRules(report_loss_percent=args.message_loss)
     try:
-        world = generate_world(seed, args.radius, args.players)
-    except GenerationError as error:
+        if args.join:
+            remote = MatchClient(args.port)
+            remote.wait_ready()
+            world = remote.world
+        else:
+            seed = args.seed if args.seed is not None else random.SystemRandom().randrange(1_000_000)
+            world = generate_world(seed, args.radius, args.players)
+        if args.host:
+            host = LocalHost(Match(world, rules), args.port)
+            print(f'Local test host on port {host.port}. Waiting for two players.', flush=True)
+            try:
+                host.serve()
+            except KeyboardInterrupt:
+                pass
+            return
+        if args.test_match:
+            launch_test(world, rules)
+            return
+    except KeyboardInterrupt:
+        if remote is not None:
+            remote.close()
+        return
+    except (GenerationError, OSError, RuntimeError) as error:
+        if remote is not None:
+            remote.close()
         parser.error(str(error))
     if args.screenshot:
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
@@ -42,16 +80,21 @@ def main():
     pygame.font.init()
     desktop = pygame.display.get_desktop_sizes()[0]
     size = (min(1280, max(800, desktop[0] - 96)), min(800, max(600, desktop[1] - 128)))
+    player_id = remote.view.player_id if remote is not None else 0
+    if remote is not None:
+        size = (max(800, min(960, (desktop[0] - 64) // 2)), size[1])
+        left = 32 if player_id == 0 else max(32, desktop[0] - size[0] - 32)
+        os.environ['SDL_VIDEO_WINDOW_POS'] = f'{left},64'
     screen = pygame.display.set_mode(size, pygame.RESIZABLE)
-    pygame.display.set_caption("DistRealms - World preview" if args.preview else "DistRealms - Player view")
+    caption = 'World preview' if args.preview else f'Shared test - Player {player_id + 1}' if remote else 'Player view'
+    pygame.display.set_caption(f'DistRealms - {caption}')
     clock = pygame.time.Clock()
-    rules = MatchRules(report_loss_percent=args.message_loss)
     if args.preview:
         match = None
         viewer = WorldViewer(screen, world)
     else:
-        match = Match(world, rules)
-        viewer = PlayerViewer(screen, world, match.view_for(0))
+        match = remote if remote is not None else Match(world, rules)
+        viewer = PlayerViewer(screen, world, match.view_for(player_id), shared=remote is not None)
     running = True
     dragging = False
     drag_button = None
@@ -61,6 +104,8 @@ def main():
 
     def regenerate():
         nonlocal match, last_update
+        if remote is not None:
+            return
         seed = random.SystemRandom().randrange(1_000_000)
         try:
             world = generate_world(seed, args.radius, args.players)
@@ -68,7 +113,7 @@ def main():
                 viewer.replace_world(world)
             else:
                 match = Match(world, rules)
-                viewer.replace_match(world, match.view_for(0))
+                viewer.replace_match(world, match.view_for(player_id))
             last_update = time.monotonic_ns()
         except GenerationError:
             viewer.notice = "No valid starts; press R to retry."
@@ -119,10 +164,10 @@ def main():
                             if match is not None and (target is not None or operation is not None):
                                 try:
                                     if operation is not None:
-                                        match.verify_operation(0, operation)
+                                        match.verify_operation(player_id, operation)
                                     else:
-                                        match.start_capture(0, target)
-                                    viewer.view = match.view_for(0)
+                                        match.start_capture(player_id, target)
+                                    viewer.view = match.view_for(player_id)
                                     viewer.notice = ''
                                 except ValueError as error:
                                     viewer.notice = str(error)
@@ -146,7 +191,10 @@ def main():
             now = time.monotonic_ns()
             if match is not None:
                 match.advance(now - last_update)
-                viewer.view = match.view_for(0)
+                viewer.view = match.view_for(player_id)
+                if remote is not None:
+                    viewer.play_enabled = remote.active
+                    viewer.notice = remote.error or remote.notice or ('Waiting for the second player...' if not remote.active else '')
             last_update = now
             viewer.draw(time.monotonic() - started_at)
             pygame.display.flip()
@@ -155,4 +203,6 @@ def main():
                 running = False
             clock.tick(60)
     finally:
+        if remote is not None:
+            remote.close()
         pygame.quit()

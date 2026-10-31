@@ -8,14 +8,22 @@ from .viewer import WorldViewer
 
 
 class PlayerViewer(WorldViewer):
-    def __init__(self, screen, world, view: PlayerView):
+    def __init__(self, screen, world, view: PlayerView, shared=False):
+        self.shared = shared
+        self.can_regenerate = not shared
+        self.play_enabled = True
         self.view = view
         super().__init__(screen, world)
         self.focus_home()
 
     @property
     def subtitle(self):
-        return f'Player {self.view.player_id + 1} / Your realm'
+        mode = 'Shared test' if self.shared else 'Your realm'
+        return f'Player {self.view.player_id + 1} / {mode}'
+
+    @property
+    def map_label(self):
+        return 'Shared match' if self.shared else super().map_label
 
     @property
     def observations(self):
@@ -62,6 +70,8 @@ class PlayerViewer(WorldViewer):
                      if operation.target == self.selected and not operation.confirmed), None)
 
     def capture_blocker(self):
+        if not self.play_enabled:
+            return 'Match is not running'
         if not any((observation := self.observations.get(neighbor)) is not None
                    and observation.owner == self.view.player_id for neighbor in self.selected.neighbors()):
             return 'Needs an adjacent owned node'
@@ -86,7 +96,7 @@ class PlayerViewer(WorldViewer):
 
     def verification_at(self, point):
         operation = self.selected_operation()
-        if (operation is not None and operation.overdue(self.view.tick)
+        if (self.play_enabled and operation is not None and operation.overdue(self.view.tick)
                 and not operation.verification_pending(self.view.tick)
                 and self.view.compute >= self.view.verification_cost
                 and self.verify_button.collidepoint(point)):
@@ -106,7 +116,7 @@ class PlayerViewer(WorldViewer):
                 retried = operation.verification_deadline_tick is not None
                 self.text('Status reply overdue' if retried else 'Completion overdue', x, y + 96, GOLD, self.small)
                 cost = self.view.verification_cost
-                enabled = self.view.compute >= cost
+                enabled = self.play_enabled and self.view.compute >= cost
                 label = f'Check status / {cost} compute' if enabled else f'Need {cost} compute to check'
                 self.button(self.verify_button, label, primary=True, enabled=enabled)
             elif remaining:

@@ -10,6 +10,7 @@ import pygame
 
 from src.distrealms.game.rules import MatchRules
 from src.distrealms.game.match import Match
+from src.distrealms.multiplayer.codec import public_world, read_world
 from src.distrealms.view.player import PlayerViewer
 from src.distrealms.view.camera import TILE_HEIGHT, tile_center
 from src.distrealms.view.theme import PAPER
@@ -41,6 +42,22 @@ class PlayerUITests(unittest.TestCase):
             self.viewer.draw(0)
         self.assertEqual(marker.call_count, 1)
         self.assertEqual(marker.call_args.args[-1], 0)
+
+    def test_shared_player_two_uses_its_private_capital_and_disables_actions_while_waiting(self):
+        self.match.advance(2_500_000_000)
+        world = read_world(public_world(self.world))
+        viewer = PlayerViewer(self.screen, world, self.match.view_for(1), shared=True)
+        self.assertFalse(viewer.can_regenerate)
+        self.assertEqual(viewer.selected, Hex(4, 0))
+        self.assertEqual(viewer.map_label, 'Shared match')
+        with patch.object(viewer.art, 'capital_marker') as marker:
+            viewer.draw(0)
+        self.assertEqual(marker.call_count, 1)
+        self.assertEqual(marker.call_args.args[-1], 1)
+        viewer.selected = Hex(3, 0)
+        viewer.play_enabled = False
+        self.assertEqual(viewer.capture_blocker(), 'Match is not running')
+        self.assertIsNone(viewer.handle_click(viewer.capture_button.center))
 
     def test_selecting_an_unknown_enemy_capital_does_not_reveal_its_owner(self):
         self.viewer.selected = Hex(4, 0)
