@@ -32,7 +32,11 @@ class LocalHost:
 
     @property
     def phase(self):
-        return 'ended' if self.ended else 'playing' if self.started else 'waiting'
+        if self.ended:
+            return 'ended'
+        if self.match.state.winner is not None:
+            return 'finished'
+        return 'playing' if self.started else 'waiting'
 
     def _accept(self):
         while True:

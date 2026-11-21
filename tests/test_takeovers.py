@@ -18,6 +18,17 @@ def border_match(**rules):
 
 
 class TakeoverTests(unittest.TestCase):
+    def test_simultaneous_capital_attacks_stop_at_the_first_valid_result(self):
+        world = World(7, 1, {p: Tile(Terrain.GRASS) for p in hexagon(1)}, (Hex(0, 0), Hex(1, 0)))
+        match = Match(world, MatchRules(report_loss_percent=0))
+        match.advance(2_500_000_000)
+        match.start_capture(1, Hex(0, 0))
+        match.start_capture(0, Hex(1, 0))
+        match.advance(10_000_000_000)
+        self.assertEqual(match.state.winner, 1)
+        self.assertEqual(match.state.nodes[Hex(1, 0)].owner, 1)
+        self.assertIsNone(match.operations[2].completion)
+
     def test_fortification_buys_time_even_when_built_during_attack(self):
         match = border_match()
         match.start_capture(0, Hex(0, 0))

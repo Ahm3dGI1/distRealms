@@ -76,6 +76,8 @@ class MatchClient:
     def _send(self, player_id, action, **values):
         self.view_for(player_id)
         if not self.active:
+            if self.view.winner is not None:
+                raise ValueError('The match has ended.')
             raise ValueError(self.error or 'Waiting for the other player.')
         self.command_id += 1
         try:
