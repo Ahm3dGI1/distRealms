@@ -1,4 +1,5 @@
 import unittest
+from fractions import Fraction
 
 from test_takeovers import border_match
 from src.distrealms.game.network import routes_to_capital
@@ -13,6 +14,26 @@ def compromised_match():
 
 
 class ConcealmentTests(unittest.TestCase):
+    def test_concealment_preserves_reported_defenses_and_former_capacity(self):
+        match = border_match()
+        match.fortify(1, Hex(0, 0))
+        capacity = match.task_capacity(1)
+        match.advance(3_000_000_000)
+        match.conceal(0, Hex(0, 0))
+        match.advance(10_000_000_000)
+        self.assertEqual(match.state.nodes[Hex(0, 0)].owner, 0)
+        self.assertEqual(match.view_for(1).task_capacity, capacity)
+        self.assertTrue(match.view_for(1).observations[Hex(0, 0)].fortified)
+
+    def test_non_half_siphoning_carries_fractions_without_losing_compute(self):
+        match = border_match(siphon_percent=33)
+        match.conceal(0, Hex(0, 0))
+        match.advance(5_000_000_000)
+        before = sum(player.compute + player.income_remainder / 10 for player in match.state.players.values())
+        match.advance(1_700_000_000)
+        after = sum(player.compute + player.income_remainder / 10 for player in match.state.players.values())
+        self.assertEqual(after - before, Fraction(119, 10))
+
     def test_orders_do_not_offer_a_free_oracle_for_hidden_control(self):
         match = compromised_match()
         balance = match.state.players[1].compute

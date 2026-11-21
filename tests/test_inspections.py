@@ -36,6 +36,8 @@ class InspectionTests(unittest.TestCase):
         self.assertIsNone(match.state.nodes[target].disguised_for)
         self.assertEqual(match.income_per_second(1), 4)
         self.assertEqual(match.view_for(1).operations[-1].outcome, 'captured')
+        self.assertNotIn(target, match.view_for(1).inspections)
+        self.assertNotIn(target, match.view_for(1).inspection_started)
 
     def test_lost_reply_stays_uncertain_and_retry_is_deliberate(self):
         match = compromised_match()

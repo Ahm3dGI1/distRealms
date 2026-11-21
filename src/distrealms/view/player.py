@@ -173,11 +173,13 @@ class PlayerViewer(WorldViewer):
         if previous is not None:
             outcome = {'captured': 'Capture confirmed', 'unavailable': 'Capture failed: target claimed',
                        'source_lost': 'Capture stopped: source lost'}[previous.outcome]
+            if previous.disguised and previous.outcome == 'captured':
+                outcome = 'Concealed capture confirmed'
             self.text(outcome, x, y + 175, GREEN, self.small)
         observation = self.observations.get(self.selected)
         if observation is not None and self.capture_owner() == self.view.player_id:
             if observation.fortified:
-                self.text('Fortified', x, y + 132, GREEN, self.small)
+                self.text('Fortified', x, y + 110, GREEN, self.small)
             else:
                 cost = self.view.fortification_cost
                 self.button(self.fortify_button, f'Fortify / {cost} compute',
@@ -188,7 +190,8 @@ class PlayerViewer(WorldViewer):
             self.button(self.capture_button, blocker or f'{name} / {self.view.capture_cost} compute',
                         primary=True, enabled=blocker is None)
             duration = (self.view.capture_ticks + (self.view.fortification_ticks if observation.fortified else 0)) / TICKS_PER_SECOND
-            self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 175, MUTED, self.small)
+            if previous is None:
+                self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 175, MUTED, self.small)
             if observation.owner is not None and observation.owner != self.view.player_id and observation.capital_for is None:
                 self.button(self.conceal_button, 'Capture concealed', enabled=blocker is None)
         if observation is not None and observation.owner == self.view.player_id:

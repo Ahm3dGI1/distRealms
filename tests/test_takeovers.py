@@ -18,6 +18,12 @@ def border_match(**rules):
 
 
 class TakeoverTests(unittest.TestCase):
+    def test_new_rules_reject_invalid_security_and_defense_values(self):
+        for rules in ({'fortification_cost': 0}, {'fortification_ticks': True}, {'inspection_cost': 0},
+                      {'inspection_timeout_ticks': -1}, {'siphon_percent': 100}, {'siphon_percent': 0}):
+            with self.subTest(rules=rules), self.assertRaises(ValueError):
+                MatchRules(**rules)
+
     def test_simultaneous_capital_attacks_stop_at_the_first_valid_result(self):
         world = World(7, 1, {p: Tile(Terrain.GRASS) for p in hexagon(1)}, (Hex(0, 0), Hex(1, 0)))
         match = Match(world, MatchRules(report_loss_percent=0))

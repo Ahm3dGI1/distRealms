@@ -235,9 +235,17 @@ class Match:
 
     def _confirm_captures(self):
         for operation in self.operations.values():
+            if operation.confirmed:
+                continue
             received = self.network.knowledge[operation.player_id].completions.get(operation.id)
             if received is not None and received == operation.completion:
                 operation.confirmed = True
+                knowledge = self.network.knowledge[operation.player_id]
+                inspection = knowledge.inspections.get(operation.target)
+                if (received.outcome == 'captured' and inspection is not None
+                        and operation.started_tick >= inspection.observed_tick):
+                    knowledge.inspections.pop(operation.target)
+                    self.inspection_started[operation.player_id].pop(operation.target, None)
 
     def advance(self, elapsed_ns: int):
         if self.state.winner is not None:
