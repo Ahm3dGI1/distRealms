@@ -16,6 +16,7 @@ class CaptureOperation:
     completion: Completion | None = None
     confirmed: bool = False
     verification_started_tick: int | None = None
+    expected_owner: int | None = None
 
 
 @dataclass(frozen=True)

@@ -95,8 +95,8 @@ class Match:
         capacity = self.task_capacity(player_id)
         knowledge = self.network.knowledge[player_id]
         observation = knowledge.observations.get(target)
-        if target not in self.state.nodes or observation is None or observation.owner is not None:
-            raise ValueError("Choose a reported neutral node.")
+        if target not in self.state.nodes or observation is None or observation.owner == player_id:
+            raise ValueError("Choose a reported neutral or enemy node.")
         sources = sorted(position for position in target.neighbors()
                          if (known := knowledge.observations.get(position)) is not None
                          and known.owner == player_id and self.state.nodes[position].owner == player_id)
@@ -113,6 +113,7 @@ class Match:
         self.operations[operation_id] = CaptureOperation(
             operation_id, player_id, sources[0], target, self.state.tick,
             self.state.tick + self.rules.capture_ticks, self.rules.capture_slots,
+            expected_owner=observation.owner,
         )
         return operation_id
 
@@ -124,7 +125,7 @@ class Match:
                 outcome = "source_lost"
             elif self.state.tick < operation.finishes_tick:
                 continue
-            elif self.state.nodes[operation.target].owner is not None:
+            elif self.state.nodes[operation.target].owner != operation.expected_owner:
                 outcome = "unavailable"
             else:
                 self.state.nodes[operation.target].owner = operation.player_id

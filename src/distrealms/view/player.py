@@ -88,7 +88,7 @@ class PlayerViewer(WorldViewer):
             return None
         if self.selected is not None and self.capture_button.collidepoint(point):
             observation = self.observations.get(self.selected)
-            if observation is not None and observation.owner is None and not self.selected_operation():
+            if observation is not None and observation.owner != self.view.player_id and not self.selected_operation():
                 if self.capture_blocker() is None:
                     return self.selected
             return None
@@ -135,7 +135,7 @@ class PlayerViewer(WorldViewer):
                        'source_lost': 'Capture stopped: source lost'}[previous.outcome]
             self.text(outcome, x, y + 110, GREEN, self.small)
         observation = self.observations.get(self.selected)
-        if observation is not None and observation.owner is None:
+        if observation is not None and observation.owner != self.view.player_id:
             blocker = self.capture_blocker()
             self.button(self.capture_button, blocker or f'Capture / {self.view.capture_cost} compute',
                         primary=True, enabled=blocker is None)
