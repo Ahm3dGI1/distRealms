@@ -43,7 +43,7 @@ class PlayerView:
     player_id: int
     capital: Hex
     compute: int
-    income: int
+    income: float
     task_capacity: int
     tick: int
     observations: dict[Hex, Observation]

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from fractions import Fraction
 
 from ..world.hex import Hex
 from ..world.model import World
@@ -8,7 +9,7 @@ from ..world.model import World
 class Player:
     id: int
     compute: int = 0
-    income_remainder: int = 0
+    income_remainder: Fraction = Fraction(0)
 
 
 @dataclass
@@ -16,6 +17,19 @@ class NodeState:
     owner: int | None = None
     capital_for: int | None = None
     fortified: bool = False
+    disguised_for: int | None = None
+
+    def connected_for(self, player_id: int) -> bool:
+        return self.owner == player_id or self.disguised_for == player_id
+
+    def reported_owner(self, player_id: int) -> int | None:
+        if self.disguised_for is not None and self.owner != player_id:
+            return self.disguised_for
+        return self.owner
+
+    @property
+    def capacity_owner(self):
+        return self.owner if self.disguised_for is None else self.disguised_for
 
 
 @dataclass

@@ -20,6 +20,7 @@ class MatchRules:
     verification_timeout_ticks: int = 80
     fortification_cost: int = 30
     fortification_ticks: int = 40
+    siphon_percent: int = 50
 
     def __post_init__(self):
         values = (self.starting_compute, self.node_income, self.capital_income,
@@ -46,3 +47,5 @@ class MatchRules:
             raise ValueError("Verification cost and timeout must be positive")
         if min(self.fortification_cost, self.fortification_ticks) == 0:
             raise ValueError("Fortification cost and protection must be positive")
+        if type(self.siphon_percent) is not int or not 1 <= self.siphon_percent <= 99:
+            raise ValueError('Siphoning must leave both players a share of production')

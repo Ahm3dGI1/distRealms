@@ -1,3 +1,5 @@
+from fractions import Fraction
+
 from ..world.model import World
 from ..world.hex import Hex
 from .clock import SimulationClock, TICKS_PER_SECOND
@@ -19,20 +21,29 @@ class Match:
         for player in self.state.players.values():
             player.compute = self.rules.starting_compute
 
-    def income_per_second(self, player_id: int) -> int:
+    def income_per_second(self, player_id: int) -> Fraction:
         if player_id not in self.state.players:
             raise ValueError("Unknown player")
-        return sum(
-            self.rules.capital_income if node.capital_for is not None else self.rules.node_income
-            for node in self.state.nodes.values() if node.owner == player_id
-        )
+        income = Fraction(0)
+        for node in self.state.nodes.values():
+            production = self.rules.capital_income if node.capital_for is not None else self.rules.node_income
+            if node.disguised_for is None:
+                if node.owner == player_id:
+                    income += production
+            else:
+                stolen = Fraction(production * self.rules.siphon_percent, 100)
+                if node.owner == player_id:
+                    income += stolen
+                if node.disguised_for == player_id:
+                    income += production - stolen
+        return income
 
     def task_capacity(self, player_id: int) -> int:
         if player_id not in self.state.players:
             raise ValueError("Unknown player")
         return sum(
             self.rules.capital_slots if node.capital_for is not None else self.rules.node_slots
-            for node in self.state.nodes.values() if node.owner == player_id
+            for node in self.state.nodes.values() if node.capacity_owner == player_id
         )
 
     def spend_compute(self, player_id: int, amount: int) -> bool:
@@ -54,7 +65,7 @@ class Match:
             player_id=player_id,
             capital=self.state.world.capitals[player_id],
             compute=self.state.players[player_id].compute,
-            income=self.income_per_second(player_id),
+            income=float(self.income_per_second(player_id)),
             task_capacity=self.task_capacity(player_id),
             tick=self.state.tick,
             observations=dict(knowledge.observations),
@@ -88,19 +99,24 @@ class Match:
             outcome=operation.completion.outcome if operation.confirmed else None,
             timeout_tick=operation.finishes_tick + self.rules.completion_timeout_ticks,
             verification_deadline_tick=verification_deadline,
+            disguised=operation.disguised,
         )
 
     def reserved_slots(self, player_id: int) -> int:
         return sum(operation.slots for operation in self.operations.values()
                    if operation.player_id == player_id and not operation.confirmed)
 
-    def start_capture(self, player_id: int, target: Hex) -> int:
+    def start_capture(self, player_id: int, target: Hex, disguised: bool = False) -> int:
         self._require_running()
         capacity = self.task_capacity(player_id)
         knowledge = self.network.knowledge[player_id]
         observation = knowledge.observations.get(target)
         if target not in self.state.nodes or observation is None or observation.owner == player_id:
             raise ValueError("Choose a reported neutral or enemy node.")
+        if type(disguised) is not bool:
+            raise ValueError('Invalid concealment option.')
+        if disguised and (observation.owner is None or observation.capital_for is not None):
+            raise ValueError('Only enemy non-capital nodes can be concealed.')
         sources = sorted(position for position in target.neighbors()
                          if (known := knowledge.observations.get(position)) is not None
                          and known.owner == player_id and self.state.nodes[position].owner == player_id)
@@ -119,6 +135,7 @@ class Match:
             self.state.tick + self.rules.capture_ticks
             + (self.rules.fortification_ticks if observation.fortified else 0), self.rules.capture_slots,
             expected_owner=observation.owner,
+            disguised=disguised,
         )
         return operation_id
 
@@ -157,7 +174,9 @@ class Match:
                 if self.state.tick < defended_until:
                     continue
                 node.owner = operation.player_id
-                node.fortified = False
+                node.disguised_for = operation.expected_owner if operation.disguised else None
+                if not operation.disguised:
+                    node.fortified = False
                 outcome = "captured"
             operation.completion = Completion(operation.id, operation.target, outcome)
             observer = operation.target if outcome == "captured" else operation.source

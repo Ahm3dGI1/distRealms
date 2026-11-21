@@ -17,6 +17,7 @@ class CaptureOperation:
     confirmed: bool = False
     verification_started_tick: int | None = None
     expected_owner: int | None = None
+    disguised: bool = False
 
 
 @dataclass(frozen=True)
@@ -30,6 +31,7 @@ class OperationView:
     outcome: str | None
     timeout_tick: int
     verification_deadline_tick: int | None = None
+    disguised: bool = False
 
     def overdue(self, tick: int) -> bool:
         return not self.confirmed and tick >= self.timeout_tick

@@ -9,7 +9,7 @@ from .state import MatchState
 
 def routes_to_capital(state: MatchState, player_id: int) -> dict[Hex, tuple[Hex, ...]]:
     capital = state.world.capitals[player_id]
-    if state.nodes[capital].owner != player_id:
+    if not state.nodes[capital].connected_for(player_id):
         return {}
     routes = {capital: (capital,)}
     queue = deque([capital])
@@ -17,7 +17,7 @@ def routes_to_capital(state: MatchState, player_id: int) -> dict[Hex, tuple[Hex,
         current = queue.popleft()
         for neighbor in current.neighbors():
             node = state.nodes.get(neighbor)
-            if node and node.owner == player_id and neighbor not in routes:
+            if node and node.connected_for(player_id) and neighbor not in routes:
                 routes[neighbor] = (neighbor,) + routes[current]
                 queue.append(neighbor)
     return routes
@@ -45,7 +45,7 @@ class ReportNetwork:
         tick = self.state.tick
         while self.pending and self.pending[0][0] <= tick:
             _, _, report = heapq.heappop(self.pending)
-            if all(self.state.nodes[position].owner == report.player_id for position in report.route):
+            if all(self.state.nodes[position].connected_for(report.player_id) for position in report.route):
                 self.knowledge[report.player_id].receive(report, tick)
         if tick % self.interval_ticks:
             return
@@ -63,7 +63,7 @@ class ReportNetwork:
     def _enqueue(self, player, observer, route, completions=()):
         tick = self.state.tick
         observations = tuple(
-            (position, Observation(node.owner, observer, tick, node.capital_for, node.fortified))
+            (position, Observation(node.reported_owner(player), observer, tick, node.capital_for, node.fortified))
             for position in (observer, *observer.neighbors())
             if (node := self.state.nodes.get(position)) is not None
         )

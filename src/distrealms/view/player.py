@@ -55,7 +55,7 @@ class PlayerViewer(WorldViewer):
 
     def draw_summary(self):
         x, width = self.summary_rect.left, self.summary_rect.width
-        self.metric(x, 'COMPUTE', str(self.view.compute), f'+{self.view.income}/s')
+        self.metric(x, 'COMPUTE', str(self.view.compute), f'+{self.view.income:g}/s')
         free = max(0, self.view.task_capacity - self.view.reserved_slots)
         overdue = self.overdue_operations()
         if overdue and self.tasks_rect.collidepoint(pygame.mouse.get_pos()):
