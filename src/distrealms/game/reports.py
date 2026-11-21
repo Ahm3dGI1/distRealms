@@ -40,6 +40,7 @@ class Report:
     observations: tuple[tuple[Hex, Observation], ...]
     completions: tuple[Completion, ...] = ()
     inspections: tuple[Inspection, ...] = ()
+    signature: str = field(default='', compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -74,6 +75,7 @@ class PlayerView:
     inspection_timeout_ticks: int = 80
     inspections: dict[Hex, Inspection] = field(default_factory=dict)
     inspection_started: dict[Hex, int] = field(default_factory=dict)
+    rejected_reports: int = 0
 
     def source_overdue(self, position: Hex) -> bool:
         since = self.last_received.get(position, self.source_expected_since.get(position))

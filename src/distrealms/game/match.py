@@ -88,6 +88,7 @@ class Match:
             inspection_timeout_ticks=self.rules.inspection_timeout_ticks,
             inspections=dict(knowledge.inspections),
             inspection_started=dict(self.inspection_started[player_id]),
+            rejected_reports=self.network.invalid_reports[player_id],
         )
 
     def _operation_view(self, operation: CaptureOperation) -> OperationView:

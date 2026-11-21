@@ -305,6 +305,9 @@ class PlayerViewer(WorldViewer):
         x = rect.left + 18
         self.text('Signal log', x, rect.top + 14, font=self.heading)
         self.text(f'{len(self.observations)} nodes with ownership reports', x, rect.top + 42, MUTED, self.small)
+        security = (f'{self.view.rejected_reports} invalid signatures rejected' if self.view.rejected_reports
+                    else 'Origin checked / claims may still be false')
+        self.text(security, x, rect.top + 59, MUTED, self.small)
         if not self.view.reports:
             self.text('Listening for the first report...', x, rect.top + 86, MUTED)
             self.text('Nodes send updates every two seconds.', x, rect.top + 112, MUTED, self.small)

@@ -5,10 +5,11 @@ from ..game.reports import Completion, Inspection, Observation, PlayerView, Rece
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 
-VERSION = 3
+VERSION = 4
 VIEW_VALUES = ('player_id', 'compute', 'income', 'task_capacity', 'tick', 'reserved_slots',
                'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost',
-               'winner', 'fortification_cost', 'fortification_ticks', 'inspection_cost', 'inspection_timeout_ticks')
+               'winner', 'fortification_cost', 'fortification_ticks', 'inspection_cost', 'inspection_timeout_ticks',
+               'rejected_reports')
 
 
 def inspection_data(inspection):
@@ -53,6 +54,7 @@ def report_data(received):
         'completions': [[c.operation_id, c.target.q, c.target.r, c.outcome] for c in report.completions],
         'received_tick': received.received_tick,
         'inspections': [inspection_data(inspection) for inspection in report.inspections],
+        'signature': report.signature,
     }
 
 
@@ -65,6 +67,7 @@ def read_report(data):
         completions=tuple(Completion(operation_id, Hex(q, r), outcome)
                           for operation_id, q, r, outcome in data['completions']),
         inspections=tuple(read_inspection(inspection) for inspection in data['inspections']),
+        signature=data['signature'],
     )
     return ReceivedReport(report, data['received_tick'])
 

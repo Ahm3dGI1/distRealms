@@ -5,6 +5,7 @@ import random
 from ..world.hex import Hex
 from .reports import Completion, Inspection, Observation, PlayerKnowledge, Report
 from .state import MatchState
+from .security import ReportSecurity
 
 
 def routes_to_capital(state: MatchState, player_id: int, exclude: Hex | None = None) -> dict[Hex, tuple[Hex, ...]]:
@@ -37,6 +38,8 @@ class ReportNetwork:
         self.knowledge = {player: PlayerKnowledge() for player in state.players}
         self.pending: list[tuple[int, int, Report]] = []
         self.sequence = 0
+        self.security = ReportSecurity(state.nodes)
+        self.invalid_reports = {player: 0 for player in state.players}
         for player, capital in enumerate(state.world.capitals):
             self.knowledge[player].observations[capital] = Observation(player, capital, 0, player)
             self.knowledge[player].source_expected_since[capital] = 0
@@ -45,7 +48,15 @@ class ReportNetwork:
         tick = self.state.tick
         while self.pending and self.pending[0][0] <= tick:
             _, _, report = heapq.heappop(self.pending)
-            if all(self.state.nodes[position].connected_for(report.player_id) for position in report.route):
+            if report.player_id not in self.knowledge:
+                continue
+            authentication = self.security.accept(report)
+            if authentication == 'invalid':
+                self.invalid_reports[report.player_id] += 1
+            if authentication != 'accepted':
+                continue
+            if all((node := self.state.nodes.get(position)) is not None and node.connected_for(report.player_id)
+                   for position in report.route):
                 self.knowledge[report.player_id].receive(report, tick)
         if tick % self.interval_ticks:
             return
@@ -85,5 +96,6 @@ class ReportNetwork:
         if self.random.randrange(100) < self.loss_percent:
             return
         report = Report(self.sequence, player, route, observations, completions, inspections)
+        report = self.security.sign(report)
         delay = self.hop_ticks * max(1, len(route) - 1)
         heapq.heappush(self.pending, (tick + delay, report.id, report))
