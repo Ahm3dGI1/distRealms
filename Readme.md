@@ -2,7 +2,7 @@
 
 A real-time strategy prototype built with Python and Pygame, inspired by distributed systems. Expand from a capital across a hex map, capture nodes, and spend their compute on operations. Your view of ownership comes from reports that can arrive late or get lost.
 
-This is an early MVP. You can play alone or open two player windows in the same local match. There are no AI opponents, enemy takeovers, deception, or win conditions yet.
+This is an early MVP. You can explore a solo map or play a two-player match in separate windows on the same computer. There is no AI opponent or main menu yet.
 
 ## Setup
 
@@ -26,9 +26,15 @@ You start with a capital, 50 compute, and two task slots. Wait for the first rep
 
 A capture costs 20 compute, takes four seconds, and occupies one task slot. Each captured node adds 1 compute per second and another task slot; your capital produces 2 compute per second. The capture's occupied slot is released only when its completion report reaches the capital.
 
+You can also capture reported enemy nodes. **Fortify** costs 30 compute and adds four seconds to incoming captures, including attacks already underway. Incoming attacks are hidden from the defender. Capturing a capital wins immediately and stops the match; use **R** to restart solo, or close and relaunch both shared windows.
+
 Owned nodes automatically report on themselves and their neighbors every two seconds. Reports travel through connected owned nodes, taking half a second per link, with a half-second minimum. By default, 10% are lost. Roads show reported connections, and ownership on the map is the last received claim.
 
 The small marker on each owned node shows how long ago its last report arrived. Amber means a report is overdue, which alone does not prove the node has failed. If a capture's completion is missing for eight seconds after its scheduled finish, select its target and click **Check status**. This costs 5 compute and needs no task slot. The reply can also be lost; after another eight seconds you can try again.
+
+On an enemy non-capital node, **Capture concealed** keeps its former allegiance in the old network's reports and steals half its production. The old owner keeps its task capacity; the attacker gains a foothold without extra slots. Select a reported owned node and use **Cross-check** (10 compute, no slot) to ask another neighboring node for evidence through a route that avoids the suspect. Conflicting evidence enables **Reclaim**. A compromised witness can still lie, and the reply can be lost.
+
+Reports use per-node signatures and replay checks. These establish their origin, not whether their claims are true. See [gameplay rules and validation notes](docs/mechanics.md) for the exact behavior and current limits.
 
 | Control | Action |
 | --- | --- |
@@ -73,6 +79,7 @@ Connections are limited to the same computer. Internet play and reconnection are
 | `src/distrealms/cli.py` | Launch options and validation |
 | `src/distrealms/app.py` | Window setup, input, game loop |
 | `tests/` | Simulation, networking, and interface tests |
+| `tools/playtest.py` | Scripted matches and economy checks without a game window |
 
 The simulation runs independently of Pygame at ten ticks per second. Gameplay costs and timings live in [MatchRules](src/distrealms/game/rules.py).
 
@@ -80,6 +87,12 @@ Run the tests:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Run unattended matches against generated maps:
+
+```powershell
+.\.venv\Scripts\python.exe -m tools.playtest --seeds 7 42 105 --loss 10
 ```
 
 For a single rendered frame without opening a window:

@@ -1,0 +1,97 @@
+# Gameplay rules and validation
+
+Current checkpoint: 2026-11-21. These are implemented rules, with provisional costs and timings in `MatchRules`. The main menu is deferred. Normal play still starts through `main.py`; two-player play uses `--test-match`.
+
+## Captures and defense
+
+| Action | Cost | Task slots | Timing |
+| --- | --- | --- | --- |
+| Capture / reclaim | 20 compute | 1 until confirmation | 4 seconds, plus reported fortification |
+| Capture concealed | 20 compute | 1 until confirmation | Same as an open capture |
+| Fortify | 30 compute | None | Immediate protection; adds 4 seconds to captures |
+| Check status | 5 compute | None | Reply takes normal route delay and can be lost |
+| Cross-check | 10 compute | None | Reply takes normal route delay and can be lost; 8-second request cooldown |
+
+Captures use a neighboring node reported as owned. The launching node must actually remain controlled throughout the operation. A stale claim can therefore lead to paid work that fails. Orders do not provide a free ownership check before starting.
+
+Each capture records the target's expected owner. If that owner changes before completion, the attempt fails without overwriting the newer owner. Losing the launch node also stops the work. Started captures are not refunded. Simultaneous results resolve in operation-ID order.
+
+Fortification is a single level. It applies to a capture already underway, but does not announce that attack to the defender. The attacker's displayed finish time is an estimate based on its report when the order started; new protection can leave it awaiting a result longer. Open capture removes fortification. Concealed capture preserves it so its disappearance cannot expose the takeover.
+
+A fortification order sent to a secretly lost node spends compute but has no effect. The command response does not reveal the compromise. Confirmation of ordinary owned-node defenses arrives in subsequent reports.
+
+Capturing any capital ends the match immediately, even if its completion report has not arrived. The first valid capital result wins; later operations on that tick do not resolve. Income and the simulation clock stop. Both shared clients receive the result and disable actions. Solo restart uses **R**; shared restart currently requires closing both windows and launching again.
+
+## Concealed control and accounting
+
+Choose open or concealed capture when issuing the order. Only enemy non-capital nodes can be concealed. This first version has one concealment behavior rather than an editor for arbitrary false reports.
+
+A concealed node has an actual controller and a former allegiance. It remains connected to the former owner's logical reporting network and continues advertising that allegiance there. The attacker receives its own reports and can launch further adjacent captures from the foothold. Routine ownership observations repeat the advertised claim; a cross-check uses a separate observation path.
+
+By default, half of that node's production goes to the attacker and half remains with the former owner. Other nodes' production is unaffected, including nodes whose reporting routes pass through the foothold. The defender sees lower total income without a notification identifying its cause.
+
+The former owner retains the concealed node's task-capacity allocation. The attacker receives no additional slots until it takes a node openly. This is an explicit MVP abstraction: capacity is a player's scheduling budget, not a detailed assignment of individual workers. No node grants both players its full capacity. Existing reservations can exceed remaining capacity after open territory loss; new work waits for capacity to become available.
+
+Balances stay integer-valued. Fractional production is carried exactly between simulation ticks, including when ownership or the split changes. A confirmed capture releases only its own reservation, once. Deception currently cannot forge completion outcomes or manufacture capacity.
+
+## Information and investigation
+
+Terrain is public. Ownership, defenses, and enemy capitals become known through reports. Automatic reports originate every two seconds, follow shortest logical owned paths, and take half a second per edge with a half-second minimum. Each generated report has a seeded 10% loss chance by default. Its complete return journey is scheduled as one delivery rather than simulated packet by packet.
+
+Node markers measure time since receipt from that source, separately from the observation timestamps inside the report. Eight seconds without a receipt raises suspicion. Timeouts do not prove a crash, capture, or malicious source and do not release reservations. Check status asks the original launch node for its stored result without repeating the capture.
+
+Cross-check selects another reported owned node adjacent to the target. The return path must reach the capital without passing through the target. If no such witness and route exist, the command explains that and does not charge. Expanding another connected path can make an investigation possible.
+
+An honest witness reports the target's actual controller at the time of inspection. A compromised witness can repeat the concealed allegiance. Its identity is retained, so two messages from the same source do not become independent evidence merely because they took different paths.
+
+Evidence arrives through the same delayed, lossy transport. The card shows its age, witness, and whether it conflicts with routine ownership reports. It does not silently replace those reports or declare the witness infallible. Lost replies remain uncertain; the player can request another check after the cooldown.
+
+Contradictory evidence allows a capture attempt against a node still reported as owned. Reclaim uses the normal cost, launch, defense, and confirmation rules; stale or false evidence can cause a failed attempt. A confirmed reclaim clears older evidence and its pending-request marker. It does not turn old evidence into permanent knowledge of the current state.
+
+## Authentication
+
+Every node has an Ed25519 key pair generated for the match. Reports are signed at their origin using the standard `cryptography` implementation. The signature covers the recipient, ID, route, observations, operation results, and cross-check evidence. The capital checks it before accepting a delivery. Altered payloads, wrong signing keys, and claims attributed to a different origin are rejected. The signal log shows the recipient's invalid-signature count.
+
+Capture retains that node's credentials. A compromised node can sign its own lie; it cannot impersonate an uncompromised neighbor. Verification establishes origin and integrity, not truth, availability, or freshness. The implementation follows the library's [Ed25519 signing and verification API](https://cryptography.io/en/latest/hazmat/primitives/asymmetric/ed25519/).
+
+Ordering checks track IDs per recipient, source, and stream. Routine status, individual operation results, and checks of individual targets have separate streams. A newer heartbeat therefore cannot suppress an older completion for a different operation. Replayed or superseded messages do not refresh receipt timers. An unseen delayed first delivery remains possible; absolute freshness limits are not implemented.
+
+Keys and verification live inside the authoritative simulation. Private keys are never sent to clients. This models in-game report security; it does not add encrypted connections, account authentication, or independent client verification of a remote host. There is no general tampering interface yet; controlled tests inject altered and replayed reports.
+
+## Validation
+
+Run these from the repository root after installing `requirements.txt`:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m tools.playtest --seeds 7 42 105 --radius 9 --loss 10 --seconds 300
+```
+
+The scripted runner uses private player views for decisions and the normal command methods. It alternates command ordering, expands, attacks, sometimes conceals, fortifies capitals, checks suspicious territory, and requests missing results. Authoritative state is used only to check balances and production conservation and report the outcome. It is a development tool, not a selectable solo opponent.
+
+Validation at this checkpoint:
+
+- 132 tests pass, including source loss, simultaneous capital attacks, hidden information, fortification during attacks, exact fractional accounting, signed lies, tampering, replay rejection, lost inspection replies, and reclamation.
+- Real loopback host/client tests cover conceal, cross-check, reclaim, fortify, and victory, including private evidence and disabled actions after completion.
+- Two separate headless Pygame processes clicked through concealed capture, cross-check, reclaim, and fortify. Both received completion confirmations. The reclaimed node ended openly owned and fortified.
+- Enemy actions and contradictory-evidence cards were rendered and inspected at 800 x 600. Existing layout checks cover larger window sizes.
+- Three radius-9 runs with 10% loss reached contact at 42, 82, and 55 simulated seconds for seeds 7, 42, and 105. All ran for 300 seconds without an economy invariant failure; none finished within that limit.
+- A radius-5 run with seed 42 and 40% loss finished at 36 simulated seconds with a winner, one concealed attempt, six status checks, and eight cross-checks. Repeating it produced identical metrics.
+
+These scripts make fast, repetitive decisions. They exercise mechanics but do not establish that matches are fun or balanced. In particular, small maps can end quickly and larger maps can become prolonged territory contests. The 15-20 minute design target still needs human playtesting. Default economy and timing values have not been stretched just to force that duration.
+
+## Candidate mechanics for the next iteration
+
+These are proposals, not implemented features. Each should introduce a decision with a visible cost or limitation.
+
+| Mechanic | Distributed-systems idea | Decision it could add |
+| --- | --- | --- |
+| Quarantine | Fault isolation | Cut a suspect node's reporting links, accepting that honest nodes behind it may also go silent. |
+| Freshness challenge | Nonces and bounded-age evidence | Pay for a reply tied to a new request; distinguish a delayed old claim from an answer to the current question. |
+| Multiple witnesses | Independent observations and fault thresholds | Seek more than one origin and compare conflicts. A majority is only useful under an explicit bound on compromised witnesses. |
+| Redundant delivery | Multipath routing and idempotence | Spend extra compute to send the same signed result through another path. This improves delivery chances but does not create another witness. |
+| Re-key after recovery | Credential revocation | Replace a recovered node's credentials so old signed traffic cannot act as newly authorized evidence. |
+| Frontier probe | Bounded discovery through message passing | Ask a reachable frontier node for a wider, delayed scan. Gain map information without revealing the whole map instantly. |
+| Ownership epochs | Fencing stale work | Tie orders to a node's control generation so work from before a takeover cannot resume after a later recovery. |
+
+Quarantine and freshness challenges are the strongest next candidates for security and recovery. A frontier probe would add a clearer exploration choice. Different production-node classes remain a separate later feature; research, arbitrary false-report editing, and capital elections are still deferred.
