@@ -46,6 +46,7 @@ class PlayerViewer(WorldViewer):
         self.verify_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 118, 190, 30)
         self.fortify_button = self.capture_button.copy()
         self.conceal_button = self.capture_button.move(0, 40)
+        self.inspection_button = self.conceal_button.copy()
         self.tasks_rect = self.summary_rect.copy()
         self.tasks_rect.width //= 2
         self.tasks_rect.left += self.tasks_rect.width
@@ -76,6 +77,15 @@ class PlayerViewer(WorldViewer):
         return next((operation for operation in reversed(self.view.operations)
                      if operation.target == self.selected and not operation.confirmed), None)
 
+    def capture_owner(self):
+        observation = self.observations.get(self.selected)
+        if observation is None:
+            return self.view.player_id
+        inspection = self.view.inspections.get(self.selected)
+        if observation.owner == self.view.player_id and inspection is not None:
+            return inspection.owner
+        return observation.owner
+
     def capture_blocker(self):
         if not self.play_enabled or self.view.winner is not None:
             return 'Match is not running'
@@ -95,7 +105,7 @@ class PlayerViewer(WorldViewer):
             return None
         if self.selected is not None and self.capture_button.collidepoint(point):
             observation = self.observations.get(self.selected)
-            if observation is not None and observation.owner != self.view.player_id and not self.selected_operation():
+            if observation is not None and self.capture_owner() != self.view.player_id and not self.selected_operation():
                 if self.capture_blocker() is None:
                     return self.selected
             return None
@@ -104,16 +114,25 @@ class PlayerViewer(WorldViewer):
     def node_action_at(self, point):
         observation = self.observations.get(self.selected)
         if (self.play_enabled and self.view.winner is None and observation is not None
+                and self.selected_operation() is None and self.inspection_button.collidepoint(point)
+                and observation.owner == self.view.player_id
+                and self.view.compute >= self.view.inspection_cost and not self.inspection_cooling_down()):
+            return 'cross_check', self.selected
+        if (self.play_enabled and self.view.winner is None and observation is not None
                 and observation.owner is not None and observation.owner != self.view.player_id
                 and observation.capital_for is None and self.selected_operation() is None
                 and self.capture_blocker() is None and self.conceal_button.collidepoint(point)):
             return 'conceal', self.selected
         if (self.play_enabled and self.view.winner is None and observation is not None
-                and observation.owner == self.view.player_id and not observation.fortified
+                and self.capture_owner() == self.view.player_id and not observation.fortified
                 and self.selected_operation() is None and self.view.compute >= self.view.fortification_cost
                 and self.fortify_button.collidepoint(point)):
             return 'fortify', self.selected
         return None
+
+    def inspection_cooling_down(self):
+        started = self.view.inspection_started.get(self.selected)
+        return started is not None and self.view.tick < started + self.view.inspection_timeout_ticks
 
     def verification_at(self, point):
         operation = self.selected_operation()
@@ -156,21 +175,28 @@ class PlayerViewer(WorldViewer):
                        'source_lost': 'Capture stopped: source lost'}[previous.outcome]
             self.text(outcome, x, y + 175, GREEN, self.small)
         observation = self.observations.get(self.selected)
-        if observation is not None and observation.owner == self.view.player_id:
+        if observation is not None and self.capture_owner() == self.view.player_id:
             if observation.fortified:
                 self.text('Fortified', x, y + 132, GREEN, self.small)
             else:
                 cost = self.view.fortification_cost
                 self.button(self.fortify_button, f'Fortify / {cost} compute',
                             enabled=self.play_enabled and self.view.winner is None and self.view.compute >= cost)
-        if observation is not None and observation.owner != self.view.player_id:
+        if observation is not None and self.capture_owner() != self.view.player_id:
             blocker = self.capture_blocker()
-            self.button(self.capture_button, blocker or f'Capture / {self.view.capture_cost} compute',
+            name = 'Reclaim' if observation.owner == self.view.player_id else 'Capture'
+            self.button(self.capture_button, blocker or f'{name} / {self.view.capture_cost} compute',
                         primary=True, enabled=blocker is None)
             duration = (self.view.capture_ticks + (self.view.fortification_ticks if observation.fortified else 0)) / TICKS_PER_SECOND
-            self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 133, MUTED, self.small)
-            if observation.owner is not None and observation.capital_for is None:
+            self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 175, MUTED, self.small)
+            if observation.owner is not None and observation.owner != self.view.player_id and observation.capital_for is None:
                 self.button(self.conceal_button, 'Capture concealed', enabled=blocker is None)
+        if observation is not None and observation.owner == self.view.player_id:
+            cooling = self.inspection_cooling_down()
+            label = 'Cross-check requested' if cooling else f'Cross-check / {self.view.inspection_cost} compute'
+            self.button(self.inspection_button, label,
+                        enabled=self.play_enabled and self.view.winner is None and not cooling
+                        and self.view.compute >= self.view.inspection_cost)
 
     def selection_status(self):
         observation = self.observations.get(self.selected)
@@ -190,6 +216,18 @@ class PlayerViewer(WorldViewer):
         observation = self.observations.get(self.selected)
         if observation is None:
             return ['No ownership report received.', 'Nearby owned nodes reveal this area.']
+        inspection = self.view.inspections.get(self.selected)
+        started = self.view.inspection_started.get(self.selected)
+        if started is not None and (inspection is None or inspection.observed_tick < started):
+            if self.inspection_cooling_down():
+                return ['Cross-check reply pending.', 'Another observer is checking this node.']
+            return ['Cross-check reply overdue.', 'Retry the check; silence proves no failure.']
+        if inspection is not None:
+            age = (self.view.tick - inspection.observed_tick) / TICKS_PER_SECOND
+            owner = 'neutral' if inspection.owner is None else f'Player {inspection.owner + 1}'
+            status = 'Conflicts with report' if inspection.owner != observation.owner else 'Matches report'
+            return [f'Cross-check: {owner} / {age:g}s ago',
+                    f'{status} / via {inspection.observer.q}, {inspection.observer.r}']
         source = self.selected if observation.owner == self.view.player_id else observation.observer
         received = self.view.last_received.get(source)
         if received is None:

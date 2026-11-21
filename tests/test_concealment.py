@@ -13,6 +13,19 @@ def compromised_match():
 
 
 class ConcealmentTests(unittest.TestCase):
+    def test_orders_do_not_offer_a_free_oracle_for_hidden_control(self):
+        match = compromised_match()
+        balance = match.state.players[1].compute
+        match.fortify(1, Hex(0, 0))
+        self.assertEqual(match.state.players[1].compute, balance - match.rules.fortification_cost)
+        self.assertFalse(match.state.nodes[Hex(0, 0)].fortified)
+        match.state.players[1].compute = 100
+        match.state.nodes[Hex(1, 0)].owner = 0
+        match.state.nodes[Hex(1, 0)].disguised_for = 1
+        operation = match.start_capture(1, Hex(1, -1))
+        match.advance(100_000_000)
+        self.assertEqual(match.operations[operation].completion.outcome, 'source_lost')
+
     def test_captured_node_keeps_old_reporting_links_and_lies_about_allegiance(self):
         match = compromised_match()
         target = Hex(0, 0)

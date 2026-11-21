@@ -128,7 +128,7 @@ class Match:
             raise ValueError('Only enemy non-capital nodes can be concealed.')
         sources = sorted(position for position in target.neighbors()
                          if (known := knowledge.observations.get(position)) is not None
-                         and known.owner == player_id and self.state.nodes[position].owner == player_id)
+                         and known.owner == player_id)
         if not sources:
             raise ValueError("No adjacent launch node is available.")
         if any(operation.player_id == player_id and operation.target == target and not operation.confirmed
@@ -176,13 +176,14 @@ class Match:
         self.task_capacity(player_id)
         observation = self.network.knowledge[player_id].observations.get(target)
         node = self.state.nodes.get(target)
-        if observation is None or observation.owner != player_id or node is None or node.owner != player_id:
+        if observation is None or observation.owner != player_id or node is None:
             raise ValueError('Choose an owned node to fortify.')
-        if node.fortified:
+        if node.fortified and node.owner == player_id:
             raise ValueError('This node is already fortified.')
         if not self.spend_compute(player_id, self.rules.fortification_cost):
             raise ValueError('Not enough compute.')
-        node.fortified = True
+        if node.owner == player_id:
+            node.fortified = True
 
     def _advance_captures(self):
         for operation in self.operations.values():

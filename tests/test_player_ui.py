@@ -20,6 +20,21 @@ from src.distrealms.world.model import Terrain, Tile, World
 
 
 class PlayerUITests(unittest.TestCase):
+    def test_contradictory_evidence_offers_reclaim_and_another_cross_check(self):
+        from test_concealment import compromised_match
+        match = compromised_match()
+        target = Hex(0, 0)
+        match.cross_check(1, target)
+        match.advance(8_000_000_000)
+        viewer = PlayerViewer(self.screen, match.state.world, match.view_for(1))
+        viewer.selected = target
+        self.assertEqual(viewer.handle_click(viewer.capture_button.center), target)
+        self.assertEqual(viewer.node_action_at(viewer.inspection_button.center), ('cross_check', target))
+        self.assertIn('Conflicts with report', viewer.selection_notes()[1])
+        with patch.object(viewer, 'button') as button:
+            viewer.draw_selection()
+        self.assertTrue(any('Reclaim' in call.args[1] for call in button.call_args_list))
+
     @classmethod
     def setUpClass(cls):
         pygame.display.init()
