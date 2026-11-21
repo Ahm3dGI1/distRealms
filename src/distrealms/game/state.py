@@ -15,6 +15,7 @@ class Player:
 class NodeState:
     owner: int | None = None
     capital_for: int | None = None
+    fortified: bool = False
 
 
 @dataclass
@@ -23,6 +24,7 @@ class MatchState:
     players: dict[int, Player]
     nodes: dict[Hex, NodeState]
     tick: int = 0
+    winner: int | None = None
 
     @classmethod
     def from_world(cls, world: World) -> "MatchState":

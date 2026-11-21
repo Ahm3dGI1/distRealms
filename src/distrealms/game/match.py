@@ -69,6 +69,9 @@ class Match:
             report_timeout_ticks=self.rules.report_timeout_ticks,
             source_expected_since=dict(knowledge.source_expected_since),
             verification_cost=self.rules.verification_cost,
+            winner=self.state.winner,
+            fortification_cost=self.rules.fortification_cost,
+            fortification_ticks=self.rules.fortification_ticks,
         )
 
     def _operation_view(self, operation: CaptureOperation) -> OperationView:
@@ -92,6 +95,7 @@ class Match:
                    if operation.player_id == player_id and not operation.confirmed)
 
     def start_capture(self, player_id: int, target: Hex) -> int:
+        self._require_running()
         capacity = self.task_capacity(player_id)
         knowledge = self.network.knowledge[player_id]
         observation = knowledge.observations.get(target)
@@ -112,10 +116,28 @@ class Match:
         operation_id = len(self.operations) + 1
         self.operations[operation_id] = CaptureOperation(
             operation_id, player_id, sources[0], target, self.state.tick,
-            self.state.tick + self.rules.capture_ticks, self.rules.capture_slots,
+            self.state.tick + self.rules.capture_ticks
+            + (self.rules.fortification_ticks if observation.fortified else 0), self.rules.capture_slots,
             expected_owner=observation.owner,
         )
         return operation_id
+
+    def _require_running(self):
+        if self.state.winner is not None:
+            raise ValueError('The match has ended.')
+
+    def fortify(self, player_id: int, target: Hex):
+        self._require_running()
+        self.task_capacity(player_id)
+        observation = self.network.knowledge[player_id].observations.get(target)
+        node = self.state.nodes.get(target)
+        if observation is None or observation.owner != player_id or node is None or node.owner != player_id:
+            raise ValueError('Choose an owned node to fortify.')
+        if node.fortified:
+            raise ValueError('This node is already fortified.')
+        if not self.spend_compute(player_id, self.rules.fortification_cost):
+            raise ValueError('Not enough compute.')
+        node.fortified = True
 
     def _advance_captures(self):
         for operation in self.operations.values():
@@ -128,13 +150,24 @@ class Match:
             elif self.state.nodes[operation.target].owner != operation.expected_owner:
                 outcome = "unavailable"
             else:
-                self.state.nodes[operation.target].owner = operation.player_id
+                node = self.state.nodes[operation.target]
+                defended_until = operation.started_tick + self.rules.capture_ticks
+                if node.fortified:
+                    defended_until += self.rules.fortification_ticks
+                if self.state.tick < defended_until:
+                    continue
+                node.owner = operation.player_id
+                node.fortified = False
                 outcome = "captured"
             operation.completion = Completion(operation.id, operation.target, outcome)
             observer = operation.target if outcome == "captured" else operation.source
             self.network.send_completion(operation.player_id, observer, operation.completion)
+            if outcome == 'captured' and self.state.nodes[operation.target].capital_for is not None:
+                self.state.winner = operation.player_id
+                return
 
     def verify_operation(self, player_id: int, operation_id: int):
+        self._require_running()
         operation = self.operations.get(operation_id)
         if player_id not in self.state.players or operation is None or operation.player_id != player_id:
             raise ValueError("Unknown operation.")
@@ -158,6 +191,8 @@ class Match:
                 operation.confirmed = True
 
     def advance(self, elapsed_ns: int):
+        if self.state.winner is not None:
+            return
         for _ in range(self.clock.advance(elapsed_ns)):
             for player in self.state.players.values():
                 earned, player.income_remainder = divmod(
@@ -168,3 +203,5 @@ class Match:
             self._advance_captures()
             self.network.update()
             self._confirm_captures()
+            if self.state.winner is not None:
+                break

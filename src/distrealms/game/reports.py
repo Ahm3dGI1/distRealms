@@ -13,6 +13,7 @@ class Observation:
     observer: Hex
     observed_tick: int
     capital_for: int | None = None
+    fortified: bool = False
 
 
 @dataclass(frozen=True)
@@ -56,6 +57,9 @@ class PlayerView:
     report_timeout_ticks: int = 80
     source_expected_since: dict[Hex, int] = field(default_factory=dict)
     verification_cost: int = 5
+    winner: int | None = None
+    fortification_cost: int = 30
+    fortification_ticks: int = 40
 
     def source_overdue(self, position: Hex) -> bool:
         since = self.last_received.get(position, self.source_expected_since.get(position))

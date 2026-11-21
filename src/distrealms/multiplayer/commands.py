@@ -17,11 +17,14 @@ class CommandSession:
         response = {'type': 'result', 'id': command['id'], 'ok': False}
         try:
             action = command.get('action')
-            if action == 'capture' and set(command) == {'id', 'action', 'target'}:
+            if action in ('capture', 'fortify') and set(command) == {'id', 'action', 'target'}:
                 target = command['target']
                 if not isinstance(target, list) or len(target) != 2 or any(type(n) is not int for n in target):
                     raise ValueError('Invalid target coordinates.')
-                match.start_capture(self.player_id, Hex(*target))
+                if action == 'capture':
+                    match.start_capture(self.player_id, Hex(*target))
+                else:
+                    match.fortify(self.player_id, Hex(*target))
             elif action == 'verify' and set(command) == {'id', 'action', 'operation'}:
                 if type(command['operation']) is not int or command['operation'] < 1:
                     raise ValueError('Invalid operation ID.')

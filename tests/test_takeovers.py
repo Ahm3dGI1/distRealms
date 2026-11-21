@@ -18,6 +18,43 @@ def border_match(**rules):
 
 
 class TakeoverTests(unittest.TestCase):
+    def test_fortification_buys_time_even_when_built_during_attack(self):
+        match = border_match()
+        match.start_capture(0, Hex(0, 0))
+        match.fortify(1, Hex(0, 0))
+        match.advance(4_000_000_000)
+        self.assertEqual(match.state.nodes[Hex(0, 0)].owner, 1)
+        self.assertEqual(match.view_for(1).operations, ())
+        match.advance(4_000_000_000)
+        self.assertEqual(match.state.nodes[Hex(0, 0)].owner, 0)
+        self.assertFalse(match.state.nodes[Hex(0, 0)].fortified)
+
+    def test_fortify_rejects_invalid_or_repeat_orders_without_charging(self):
+        match = border_match()
+        match.fortify(1, Hex(0, 0))
+        balance = match.state.players[1].compute
+        for player, target in ((1, Hex(0, 0)), (0, Hex(0, 0)), (1, Hex(30, 0))):
+            with self.assertRaises(ValueError):
+                match.fortify(player, target)
+        self.assertEqual(match.state.players[1].compute, balance)
+
+    def test_capital_capture_ends_play_immediately_and_freezes_income(self):
+        match = border_match()
+        match.state.nodes[Hex(0, 0)].owner = 0
+        match.state.nodes[Hex(1, 0)].owner = 0
+        match.advance(3_000_000_000)
+        match.start_capture(0, Hex(2, 0))
+        match.advance(10_000_000_000)
+        self.assertEqual(match.state.winner, 0)
+        self.assertEqual(match.view_for(1).winner, 0)
+        tick, balance = match.state.tick, match.state.players[0].compute
+        match.advance(100_000_000_000)
+        self.assertEqual((match.state.tick, match.state.players[0].compute), (tick, balance))
+        for action in (lambda: match.start_capture(0, Hex(0, 0)),
+                       lambda: match.fortify(0, Hex(1, 0)), lambda: match.verify_operation(0, 1)):
+            with self.assertRaisesRegex(ValueError, 'ended'):
+                action()
+
     def test_enemy_takeover_is_private_and_waits_for_confirmation(self):
         match = border_match()
         target = Hex(0, 0)

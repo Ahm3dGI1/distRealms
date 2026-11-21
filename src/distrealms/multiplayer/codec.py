@@ -5,9 +5,10 @@ from ..game.reports import Completion, Observation, PlayerView, ReceivedReport, 
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 
-VERSION = 1
+VERSION = 2
 VIEW_VALUES = ('player_id', 'compute', 'income', 'task_capacity', 'tick', 'reserved_slots',
-               'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost')
+               'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost',
+               'winner', 'fortification_cost', 'fortification_ticks')
 
 
 def public_world(world):
@@ -23,13 +24,13 @@ def read_world(data):
 
 
 def observations_data(observations):
-    return [[p.q, p.r, o.owner, o.observer.q, o.observer.r, o.observed_tick, o.capital_for]
+    return [[p.q, p.r, o.owner, o.observer.q, o.observer.r, o.observed_tick, o.capital_for, o.fortified]
             for p, o in observations]
 
 
 def read_observations(data):
-    return tuple((Hex(q, r), Observation(owner, Hex(observer_q, observer_r), tick, capital))
-                 for q, r, owner, observer_q, observer_r, tick, capital in data)
+    return tuple((Hex(q, r), Observation(owner, Hex(observer_q, observer_r), tick, capital, fortified))
+                 for q, r, owner, observer_q, observer_r, tick, capital, fortified in data)
 
 
 def report_data(received):

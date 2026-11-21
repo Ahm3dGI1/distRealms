@@ -137,11 +137,15 @@ def main():
                         elif viewer.zoom_out_button.collidepoint(event.pos):
                             viewer.camera.zoom_at(viewer.camera.viewport.center, 1 / 1.15)
                         else:
+                            action = viewer.node_action_at(event.pos) if match is not None else None
                             operation = viewer.verification_at(event.pos) if match is not None else None
-                            target = viewer.handle_click(event.pos) if operation is None else None
-                            if match is not None and (target is not None or operation is not None):
+                            target = viewer.handle_click(event.pos) if operation is None and action is None else None
+                            if match is not None and (target is not None or operation is not None or action is not None):
                                 try:
-                                    if operation is not None:
+                                    if action is not None:
+                                        name, node = action
+                                        getattr(match, name)(player_id, node)
+                                    elif operation is not None:
                                         match.verify_operation(player_id, operation)
                                     else:
                                         match.start_capture(player_id, target)
@@ -170,9 +174,13 @@ def main():
             if match is not None:
                 match.advance(now - last_update)
                 viewer.view = match.view_for(player_id)
+                viewer.play_enabled = viewer.view.winner is None
                 if remote is not None:
-                    viewer.play_enabled = remote.active
+                    viewer.play_enabled = remote.active and viewer.view.winner is None
                     viewer.notice = remote.error or remote.notice or ('Waiting for the second player...' if not remote.active else '')
+                if viewer.view.winner is not None:
+                    result = 'Victory' if viewer.view.winner == player_id else 'Defeat'
+                    viewer.notice = f'{result} / restart shared test' if remote else f'{result} / R: new world'
             last_update = now
             viewer.draw(time.monotonic() - started_at)
             pygame.display.flip()

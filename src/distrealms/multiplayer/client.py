@@ -92,5 +92,8 @@ class MatchClient:
     def verify_operation(self, player_id, operation_id):
         self._send(player_id, 'verify', operation=operation_id)
 
+    def fortify(self, player_id, target):
+        self._send(player_id, 'fortify', target=[target.q, target.r])
+
     def close(self):
         self.channel.close()

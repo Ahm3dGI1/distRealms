@@ -63,7 +63,7 @@ class ReportNetwork:
     def _enqueue(self, player, observer, route, completions=()):
         tick = self.state.tick
         observations = tuple(
-            (position, Observation(node.owner, observer, tick, node.capital_for))
+            (position, Observation(node.owner, observer, tick, node.capital_for, node.fortified))
             for position in (observer, *observer.neighbors())
             if (node := self.state.nodes.get(position)) is not None
         )

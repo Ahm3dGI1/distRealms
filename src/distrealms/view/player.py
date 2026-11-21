@@ -39,6 +39,7 @@ class PlayerViewer(WorldViewer):
         self.player_rows = []
         self.capture_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 100, 190, 32)
         self.verify_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 118, 190, 30)
+        self.fortify_button = self.capture_button.copy()
         self.tasks_rect = self.summary_rect.copy()
         self.tasks_rect.width //= 2
         self.tasks_rect.left += self.tasks_rect.width
@@ -70,7 +71,7 @@ class PlayerViewer(WorldViewer):
                      if operation.target == self.selected and not operation.confirmed), None)
 
     def capture_blocker(self):
-        if not self.play_enabled:
+        if not self.play_enabled or self.view.winner is not None:
             return 'Match is not running'
         if not any((observation := self.observations.get(neighbor)) is not None
                    and observation.owner == self.view.player_id for neighbor in self.selected.neighbors()):
@@ -94,9 +95,18 @@ class PlayerViewer(WorldViewer):
             return None
         return super().handle_click(point)
 
+    def node_action_at(self, point):
+        observation = self.observations.get(self.selected)
+        if (self.play_enabled and self.view.winner is None and observation is not None
+                and observation.owner == self.view.player_id and not observation.fortified
+                and self.selected_operation() is None and self.view.compute >= self.view.fortification_cost
+                and self.fortify_button.collidepoint(point)):
+            return 'fortify', self.selected
+        return None
+
     def verification_at(self, point):
         operation = self.selected_operation()
-        if (self.play_enabled and operation is not None and operation.overdue(self.view.tick)
+        if (self.play_enabled and self.view.winner is None and operation is not None and operation.overdue(self.view.tick)
                 and not operation.verification_pending(self.view.tick)
                 and self.view.compute >= self.view.verification_cost
                 and self.verify_button.collidepoint(point)):
@@ -135,11 +145,18 @@ class PlayerViewer(WorldViewer):
                        'source_lost': 'Capture stopped: source lost'}[previous.outcome]
             self.text(outcome, x, y + 110, GREEN, self.small)
         observation = self.observations.get(self.selected)
+        if observation is not None and observation.owner == self.view.player_id:
+            if observation.fortified:
+                self.text('Fortified', x, y + 132, GREEN, self.small)
+            else:
+                cost = self.view.fortification_cost
+                self.button(self.fortify_button, f'Fortify / {cost} compute',
+                            enabled=self.play_enabled and self.view.winner is None and self.view.compute >= cost)
         if observation is not None and observation.owner != self.view.player_id:
             blocker = self.capture_blocker()
             self.button(self.capture_button, blocker or f'Capture / {self.view.capture_cost} compute',
                         primary=True, enabled=blocker is None)
-            duration = self.view.capture_ticks / TICKS_PER_SECOND
+            duration = (self.view.capture_ticks + (self.view.fortification_ticks if observation.fortified else 0)) / TICKS_PER_SECOND
             self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 133, MUTED, self.small)
 
     def selection_status(self):
