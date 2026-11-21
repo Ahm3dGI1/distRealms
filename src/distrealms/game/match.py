@@ -143,6 +143,9 @@ class Match:
         if self.state.winner is not None:
             raise ValueError('The match has ended.')
 
+    def conceal(self, player_id: int, target: Hex) -> int:
+        return self.start_capture(player_id, target, disguised=True)
+
     def fortify(self, player_id: int, target: Hex):
         self._require_running()
         self.task_capacity(player_id)

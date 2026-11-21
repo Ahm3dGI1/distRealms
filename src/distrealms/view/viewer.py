@@ -10,6 +10,7 @@ from .theme import CARD, DARK, EDGE, GOLD, GREEN, INK, MUTED, PAPER, font
 class WorldViewer:
     subtitle = 'World preview'
     can_regenerate = True
+    selection_divider = 153
 
     def __init__(self, screen: pygame.Surface, world: World):
         self.screen = screen
@@ -201,9 +202,10 @@ class WorldViewer:
             name += '-unknown'
         sprite = self.art.sprite(name, 54)
         self.screen.blit(sprite, sprite.get_rect(center=icon.center))
-        pygame.draw.line(self.screen, EDGE, (x, y + 153), (rect.right - 18, y + 153))
+        divider = y + self.selection_divider
+        pygame.draw.line(self.screen, EDGE, (x, divider), (rect.right - 18, divider))
         for index, line in enumerate(self.selection_notes()):
-            self.text(line, x, y + 166 + index * 23, MUTED if index else GREEN, self.small)
+            self.text(line, x, divider + 13 + index * 23, MUTED if index else GREEN, self.small)
 
     def draw_activity(self):
         self.text('Starting capitals', self.activity_rect.left + 18, self.activity_rect.top + 14, font=self.heading)

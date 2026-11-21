@@ -8,6 +8,8 @@ from .viewer import WorldViewer
 
 
 class PlayerViewer(WorldViewer):
+    selection_divider = 191
+
     def __init__(self, screen, world, view: PlayerView, shared=False):
         self.shared = shared
         self.can_regenerate = not shared
@@ -37,9 +39,13 @@ class PlayerViewer(WorldViewer):
     def layout(self):
         super().layout()
         self.player_rows = []
+        self.details_rect.top -= 38
+        self.details_rect.height += 38
+        self.close_button.top -= 38
         self.capture_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 100, 190, 32)
         self.verify_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 118, 190, 30)
         self.fortify_button = self.capture_button.copy()
+        self.conceal_button = self.capture_button.move(0, 40)
         self.tasks_rect = self.summary_rect.copy()
         self.tasks_rect.width //= 2
         self.tasks_rect.left += self.tasks_rect.width
@@ -98,6 +104,11 @@ class PlayerViewer(WorldViewer):
     def node_action_at(self, point):
         observation = self.observations.get(self.selected)
         if (self.play_enabled and self.view.winner is None and observation is not None
+                and observation.owner is not None and observation.owner != self.view.player_id
+                and observation.capital_for is None and self.selected_operation() is None
+                and self.capture_blocker() is None and self.conceal_button.collidepoint(point)):
+            return 'conceal', self.selected
+        if (self.play_enabled and self.view.winner is None and observation is not None
                 and observation.owner == self.view.player_id and not observation.fortified
                 and self.selected_operation() is None and self.view.compute >= self.view.fortification_cost
                 and self.fortify_button.collidepoint(point)):
@@ -143,7 +154,7 @@ class PlayerViewer(WorldViewer):
         if previous is not None:
             outcome = {'captured': 'Capture confirmed', 'unavailable': 'Capture failed: target claimed',
                        'source_lost': 'Capture stopped: source lost'}[previous.outcome]
-            self.text(outcome, x, y + 110, GREEN, self.small)
+            self.text(outcome, x, y + 175, GREEN, self.small)
         observation = self.observations.get(self.selected)
         if observation is not None and observation.owner == self.view.player_id:
             if observation.fortified:
@@ -158,6 +169,8 @@ class PlayerViewer(WorldViewer):
                         primary=True, enabled=blocker is None)
             duration = (self.view.capture_ticks + (self.view.fortification_ticks if observation.fortified else 0)) / TICKS_PER_SECOND
             self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 133, MUTED, self.small)
+            if observation.owner is not None and observation.capital_for is None:
+                self.button(self.conceal_button, 'Capture concealed', enabled=blocker is None)
 
     def selection_status(self):
         observation = self.observations.get(self.selected)

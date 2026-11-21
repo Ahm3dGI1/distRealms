@@ -95,5 +95,8 @@ class MatchClient:
     def fortify(self, player_id, target):
         self._send(player_id, 'fortify', target=[target.q, target.r])
 
+    def conceal(self, player_id, target):
+        self._send(player_id, 'conceal', target=[target.q, target.r])
+
     def close(self):
         self.channel.close()
