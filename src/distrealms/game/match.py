@@ -18,6 +18,7 @@ class Match:
         self.network = ReportNetwork(self.state, self.rules.report_interval_ticks,
                                      self.rules.report_hop_ticks, self.rules.report_loss_percent)
         self.operations: dict[int, CaptureOperation] = {}
+        self.inspection_started = {player: {} for player in self.state.players}
         for player in self.state.players.values():
             player.compute = self.rules.starting_compute
 
@@ -83,6 +84,10 @@ class Match:
             winner=self.state.winner,
             fortification_cost=self.rules.fortification_cost,
             fortification_ticks=self.rules.fortification_ticks,
+            inspection_cost=self.rules.inspection_cost,
+            inspection_timeout_ticks=self.rules.inspection_timeout_ticks,
+            inspections=dict(knowledge.inspections),
+            inspection_started=dict(self.inspection_started[player_id]),
         )
 
     def _operation_view(self, operation: CaptureOperation) -> OperationView:
@@ -111,11 +116,15 @@ class Match:
         capacity = self.task_capacity(player_id)
         knowledge = self.network.knowledge[player_id]
         observation = knowledge.observations.get(target)
-        if target not in self.state.nodes or observation is None or observation.owner == player_id:
+        inspection = knowledge.inspections.get(target)
+        expected_owner = observation.owner if observation is not None else None
+        if observation is not None and observation.owner == player_id and inspection is not None:
+            expected_owner = inspection.owner
+        if target not in self.state.nodes or observation is None or expected_owner == player_id:
             raise ValueError("Choose a reported neutral or enemy node.")
         if type(disguised) is not bool:
             raise ValueError('Invalid concealment option.')
-        if disguised and (observation.owner is None or observation.capital_for is not None):
+        if disguised and (expected_owner is None or observation.capital_for is not None):
             raise ValueError('Only enemy non-capital nodes can be concealed.')
         sources = sorted(position for position in target.neighbors()
                          if (known := knowledge.observations.get(position)) is not None
@@ -134,7 +143,7 @@ class Match:
             operation_id, player_id, sources[0], target, self.state.tick,
             self.state.tick + self.rules.capture_ticks
             + (self.rules.fortification_ticks if observation.fortified else 0), self.rules.capture_slots,
-            expected_owner=observation.owner,
+            expected_owner=expected_owner,
             disguised=disguised,
         )
         return operation_id
@@ -145,6 +154,22 @@ class Match:
 
     def conceal(self, player_id: int, target: Hex) -> int:
         return self.start_capture(player_id, target, disguised=True)
+
+    def cross_check(self, player_id: int, target: Hex):
+        self._require_running()
+        self.task_capacity(player_id)
+        if target not in self.network.knowledge[player_id].observations:
+            raise ValueError('Choose a reported node to cross-check.')
+        started = self.inspection_started[player_id].get(target)
+        if started is not None and self.state.tick < started + self.rules.inspection_timeout_ticks:
+            raise ValueError('Wait before requesting another cross-check.')
+        route = self.network.inspection_route(player_id, target)
+        if route is None:
+            raise ValueError('No independent neighbor has a route around this node.')
+        if not self.spend_compute(player_id, self.rules.inspection_cost):
+            raise ValueError('Not enough compute for a cross-check.')
+        self.inspection_started[player_id][target] = self.state.tick
+        self.network.send_inspection(player_id, target, route)
 
     def fortify(self, player_id: int, target: Hex):
         self._require_running()

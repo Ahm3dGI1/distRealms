@@ -1,14 +1,24 @@
 from dataclasses import asdict
 
 from ..game.operations import OperationView
-from ..game.reports import Completion, Observation, PlayerView, ReceivedReport, Report
+from ..game.reports import Completion, Inspection, Observation, PlayerView, ReceivedReport, Report
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 
-VERSION = 2
+VERSION = 3
 VIEW_VALUES = ('player_id', 'compute', 'income', 'task_capacity', 'tick', 'reserved_slots',
                'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost',
-               'winner', 'fortification_cost', 'fortification_ticks')
+               'winner', 'fortification_cost', 'fortification_ticks', 'inspection_cost', 'inspection_timeout_ticks')
+
+
+def inspection_data(inspection):
+    return [inspection.id, inspection.target.q, inspection.target.r, inspection.observer.q,
+            inspection.observer.r, inspection.owner, inspection.observed_tick]
+
+
+def read_inspection(data):
+    identity, q, r, observer_q, observer_r, owner, tick = data
+    return Inspection(identity, Hex(q, r), Hex(observer_q, observer_r), owner, tick)
 
 
 def public_world(world):
@@ -42,6 +52,7 @@ def report_data(received):
         'observations': observations_data(report.observations),
         'completions': [[c.operation_id, c.target.q, c.target.r, c.outcome] for c in report.completions],
         'received_tick': received.received_tick,
+        'inspections': [inspection_data(inspection) for inspection in report.inspections],
     }
 
 
@@ -53,6 +64,7 @@ def read_report(data):
         observations=read_observations(data['observations']),
         completions=tuple(Completion(operation_id, Hex(q, r), outcome)
                           for operation_id, q, r, outcome in data['completions']),
+        inspections=tuple(read_inspection(inspection) for inspection in data['inspections']),
     )
     return ReceivedReport(report, data['received_tick'])
 
@@ -61,11 +73,12 @@ def view_data(view):
     data = {name: getattr(view, name) for name in VIEW_VALUES}
     data['capital'] = [view.capital.q, view.capital.r]
     data['observations'] = observations_data(view.observations.items())
-    for name in ('last_received', 'source_expected_since'):
+    for name in ('last_received', 'source_expected_since', 'inspection_started'):
         data[name] = [[p.q, p.r, tick] for p, tick in getattr(view, name).items()]
     data['operations'] = [asdict(operation) | {'target': [operation.target.q, operation.target.r]}
                           for operation in view.operations]
     data['reports'] = [report_data(received) for received in view.reports]
+    data['inspections'] = [inspection_data(inspection) for inspection in view.inspections.values()]
     return data
 
 
@@ -73,9 +86,11 @@ def read_view(data):
     values = {name: data[name] for name in VIEW_VALUES}
     values['capital'] = Hex(*data['capital'])
     values['observations'] = dict(read_observations(data['observations']))
-    for name in ('last_received', 'source_expected_since'):
+    for name in ('last_received', 'source_expected_since', 'inspection_started'):
         values[name] = {Hex(q, r): tick for q, r, tick in data[name]}
     values['operations'] = tuple(OperationView(**(operation | {'target': Hex(*operation['target'])}))
                                  for operation in data['operations'])
     values['reports'] = tuple(read_report(report) for report in data['reports'])
+    inspections = (read_inspection(inspection) for inspection in data['inspections'])
+    values['inspections'] = {inspection.target: inspection for inspection in inspections}
     return PlayerView(**values)

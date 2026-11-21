@@ -3,13 +3,13 @@ import heapq
 import random
 
 from ..world.hex import Hex
-from .reports import Completion, Observation, PlayerKnowledge, Report
+from .reports import Completion, Inspection, Observation, PlayerKnowledge, Report
 from .state import MatchState
 
 
-def routes_to_capital(state: MatchState, player_id: int) -> dict[Hex, tuple[Hex, ...]]:
+def routes_to_capital(state: MatchState, player_id: int, exclude: Hex | None = None) -> dict[Hex, tuple[Hex, ...]]:
     capital = state.world.capitals[player_id]
-    if not state.nodes[capital].connected_for(player_id):
+    if capital == exclude or not state.nodes[capital].connected_for(player_id):
         return {}
     routes = {capital: (capital,)}
     queue = deque([capital])
@@ -17,7 +17,7 @@ def routes_to_capital(state: MatchState, player_id: int) -> dict[Hex, tuple[Hex,
         current = queue.popleft()
         for neighbor in current.neighbors():
             node = state.nodes.get(neighbor)
-            if node and node.connected_for(player_id) and neighbor not in routes:
+            if node and neighbor != exclude and node.connected_for(player_id) and neighbor not in routes:
                 routes[neighbor] = (neighbor,) + routes[current]
                 queue.append(neighbor)
     return routes
@@ -60,9 +60,23 @@ class ReportNetwork:
         self._enqueue(player, observer, route, (completion,))
         return True
 
-    def _enqueue(self, player, observer, route, completions=()):
+    def inspection_route(self, player: int, target: Hex):
+        routes = routes_to_capital(self.state, player, exclude=target)
+        known = self.knowledge[player].observations
+        sources = sorted(p for p in target.neighbors() if p in routes
+                         and p in known and known[p].owner == player)
+        return routes[sources[0]] if sources else None
+
+    def send_inspection(self, player: int, target: Hex, route):
+        observer = route[0]
+        node = self.state.nodes[target]
+        owner = node.owner if self.state.nodes[observer].owner == player else node.reported_owner(player)
+        inspection = Inspection(self.sequence + 1, target, observer, owner, self.state.tick)
+        self._enqueue(player, observer, route, inspections=(inspection,))
+
+    def _enqueue(self, player, observer, route, completions=(), inspections=()):
         tick = self.state.tick
-        observations = tuple(
+        observations = () if inspections else tuple(
             (position, Observation(node.reported_owner(player), observer, tick, node.capital_for, node.fortified))
             for position in (observer, *observer.neighbors())
             if (node := self.state.nodes.get(position)) is not None
@@ -70,6 +84,6 @@ class ReportNetwork:
         self.sequence += 1
         if self.random.randrange(100) < self.loss_percent:
             return
-        report = Report(self.sequence, player, route, observations, completions)
+        report = Report(self.sequence, player, route, observations, completions, inspections)
         delay = self.hop_ticks * max(1, len(route) - 1)
         heapq.heappush(self.pending, (tick + delay, report.id, report))

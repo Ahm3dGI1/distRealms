@@ -17,7 +17,7 @@ class CommandSession:
         response = {'type': 'result', 'id': command['id'], 'ok': False}
         try:
             action = command.get('action')
-            if action in ('capture', 'conceal', 'fortify') and set(command) == {'id', 'action', 'target'}:
+            if action in ('capture', 'conceal', 'fortify', 'cross_check') and set(command) == {'id', 'action', 'target'}:
                 target = command['target']
                 if not isinstance(target, list) or len(target) != 2 or any(type(n) is not int for n in target):
                     raise ValueError('Invalid target coordinates.')

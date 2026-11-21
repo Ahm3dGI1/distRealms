@@ -98,5 +98,8 @@ class MatchClient:
     def conceal(self, player_id, target):
         self._send(player_id, 'conceal', target=[target.q, target.r])
 
+    def cross_check(self, player_id, target):
+        self._send(player_id, 'cross_check', target=[target.q, target.r])
+
     def close(self):
         self.channel.close()

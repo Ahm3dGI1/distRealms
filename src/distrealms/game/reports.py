@@ -24,12 +24,22 @@ class Completion:
 
 
 @dataclass(frozen=True)
+class Inspection:
+    id: int
+    target: Hex
+    observer: Hex
+    owner: int | None
+    observed_tick: int
+
+
+@dataclass(frozen=True)
 class Report:
     id: int
     player_id: int
     route: tuple[Hex, ...]
     observations: tuple[tuple[Hex, Observation], ...]
     completions: tuple[Completion, ...] = ()
+    inspections: tuple[Inspection, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -60,6 +70,10 @@ class PlayerView:
     winner: int | None = None
     fortification_cost: int = 30
     fortification_ticks: int = 40
+    inspection_cost: int = 10
+    inspection_timeout_ticks: int = 80
+    inspections: dict[Hex, Inspection] = field(default_factory=dict)
+    inspection_started: dict[Hex, int] = field(default_factory=dict)
 
     def source_overdue(self, position: Hex) -> bool:
         since = self.last_received.get(position, self.source_expected_since.get(position))
@@ -74,6 +88,7 @@ class PlayerKnowledge:
     completions: dict[int, Completion] = field(default_factory=dict)
     last_received: dict[Hex, int] = field(default_factory=dict)
     source_expected_since: dict[Hex, int] = field(default_factory=dict)
+    inspections: dict[Hex, Inspection] = field(default_factory=dict)
 
     def receive(self, report: Report, tick: int):
         if report.id in self.seen_reports:
@@ -82,6 +97,10 @@ class PlayerKnowledge:
         self.last_received[report.route[0]] = tick
         for completion in report.completions:
             self.completions.setdefault(completion.operation_id, completion)
+        for inspection in report.inspections:
+            previous = self.inspections.get(inspection.target)
+            if previous is None or inspection.id > previous.id:
+                self.inspections[inspection.target] = inspection
         for position, observation in report.observations:
             previous = self.observations.get(position)
             if previous is None or observation.observed_tick >= previous.observed_tick:
