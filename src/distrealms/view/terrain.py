@@ -119,7 +119,8 @@ class TerrainRenderer:
 
     def draw(self, screen, world: World, camera: Camera, selected: Hex | None,
              hovered: Hex | None, grid: bool, seconds: float,
-             capitals: dict[Hex, int], observations: dict[Hex, Observation] | None = None):
+             capitals: dict[Hex, int], observations: dict[Hex, Observation] | None = None,
+             vision: set[Hex] | None = None):
         screen.set_clip(camera.viewport)
         screen.fill(PAPER, camera.viewport)
         visible = [(position, camera.to_screen(tile_center(position))) for position in world.tiles]
@@ -151,6 +152,8 @@ class TerrainRenderer:
             castle = self.sprite('castle-red' if index % 2 else 'castle', max(24, round(72 * camera.zoom)))
             screen.blit(castle, castle.get_rect(midbottom=(round(point.x), round(point.y + 16 * camera.zoom))))
             self.capital_marker(screen, point, TILE_HEIGHT * camera.zoom, index)
+        if vision is not None:
+            self.draw_fog(screen, visible, camera, vision, observations or {})
         if hovered is not None and hovered != selected:
             pygame.draw.aalines(screen, (248, 245, 220), True,
                                self.polygon(camera.to_screen(tile_center(hovered)), camera.zoom))
@@ -159,6 +162,15 @@ class TerrainRenderer:
             pygame.draw.polygon(screen, DARK, corners, 5)
             pygame.draw.polygon(screen, (255, 255, 255), corners, 3)
         screen.set_clip(None)
+
+    def draw_fog(self, screen, visible, camera, vision, observations):
+        overlay = pygame.Surface(camera.viewport.size, pygame.SRCALPHA)
+        for position, point in visible:
+            if position not in vision:
+                alpha = 130 if position in observations else 205
+                center = point - pygame.Vector2(camera.viewport.topleft)
+                pygame.draw.polygon(overlay, (14, 24, 31, alpha), self.polygon(center, camera.zoom))
+        screen.blit(overlay, camera.viewport.topleft)
 
     def draw_connections(self, screen, visible, camera, observations):
         connections = reported_connections(observations)

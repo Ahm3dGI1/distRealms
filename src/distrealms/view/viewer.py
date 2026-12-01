@@ -34,6 +34,10 @@ class WorldViewer:
         return None
 
     @property
+    def vision(self):
+        return None
+
+    @property
     def map_label(self):
         return f'World {self.world.seed}'
 
@@ -136,7 +140,7 @@ class WorldViewer:
         self.screen.fill(PAPER)
         hovered = self.tile_at(pygame.mouse.get_pos())
         self.art.draw(self.screen, self.world, self.camera, self.selected, hovered, self.grid, seconds,
-                      self.capitals, self.observations)
+                      self.capitals, self.observations, self.vision)
         self.draw_map_indicators()
         pygame.draw.rect(self.screen, DARK, (0, 0, width, 76))
         pygame.draw.polygon(self.screen, GOLD, self.art.polygon((28, 30), 0.15), 2)

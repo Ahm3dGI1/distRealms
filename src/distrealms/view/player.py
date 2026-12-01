@@ -32,6 +32,12 @@ class PlayerViewer(WorldViewer):
         return self.view.observations
 
     @property
+    def vision(self):
+        return {nearby for position, observation in self.observations.items()
+                if observation.owner == self.view.player_id
+                for nearby in (position, *position.neighbors()) if nearby in self.world.tiles}
+
+    @property
     def capitals(self):
         return {position: observation.capital_for for position, observation in self.observations.items()
                 if observation.capital_for is not None}
