@@ -1,0 +1,52 @@
+from dataclasses import replace
+import unittest
+
+from test_takeovers import border_match
+from src.distrealms.game.bot import Bot
+from src.distrealms.game.bot_match import BotMatch
+from src.distrealms.game.rules import MatchRules
+from src.distrealms.world.generation import generate_world
+from src.distrealms.world.hex import Hex
+
+
+class BotTests(unittest.TestCase):
+    def test_decisions_only_depend_on_the_supplied_view_and_public_terrain(self):
+        match = border_match()
+        view = match.view_for(0)
+        first = Bot(0, match.state.world.tiles, 42)
+        second = Bot(0, match.state.world.tiles, 42)
+        match.state.nodes[Hex(2, 0)].owner = 0
+        self.assertEqual(first.decide(view), second.decide(view))
+        self.assertIsNone(first.decide(replace(view, winner=1)))
+        with self.assertRaises(ValueError):
+            first.decide(match.view_for(1))
+
+    def test_visible_adjacent_enemy_capital_is_prioritized(self):
+        match = border_match()
+        match.state.nodes[Hex(0, 0)].owner = 0
+        match.state.nodes[Hex(1, 0)].owner = 0
+        match.advance(3_000_000_000)
+        bot = Bot(0, match.state.world.tiles, 42)
+        order = bot.decide(match.view_for(0))
+        self.assertEqual((order.action, order.target), ('capture', Hex(2, 0)))
+
+    def test_paused_matches_do_not_advance_and_speed_is_simulation_speed(self):
+        game = BotMatch(generate_world(42, 5), MatchRules(report_loss_percent=0))
+        game.paused = True
+        game.advance(10_000_000_000)
+        self.assertEqual(game.match.state.tick, 0)
+        game.paused = False
+        game.speed = 4
+        game.advance(1_000_000_000)
+        self.assertEqual(game.match.state.tick, 40)
+
+    def test_bot_game_is_independent_of_render_frame_rate(self):
+        world = generate_world(42, 5)
+        first, second = BotMatch(world), BotMatch(world)
+        first.advance(30_000_000_000)
+        for _ in range(300):
+            second.advance(100_000_000)
+        self.assertEqual(first.match.state, second.match.state)
+        self.assertEqual(first.match.operations, second.match.operations)
+        self.assertEqual(first.events, second.events)
+        self.assertGreater(len(first.match.operations), 0)
