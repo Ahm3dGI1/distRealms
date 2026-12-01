@@ -6,12 +6,14 @@ import pygame
 
 from .cli import arguments
 from .game.match import Match
+from .game.bot_match import BotMatch
 from .game.rules import MatchRules
 from .multiplayer.client import MatchClient
 from .multiplayer.launcher import launch_test
 from .multiplayer.server import LocalHost
 from .view.player import PlayerViewer
 from .view.viewer import WorldViewer
+from .view.spectator import SpectatorViewer
 from .world.generation import GenerationError, generate_world
 
 
@@ -61,6 +63,8 @@ def main():
     screen = pygame.display.set_mode(size, pygame.RESIZABLE)
     if args.preview:
         caption = 'World preview'
+    elif args.spectate:
+        caption = 'Bot spectator'
     elif remote is not None:
         caption = f'Shared test - Player {player_id + 1}'
     else:
@@ -70,6 +74,11 @@ def main():
     if args.preview:
         match = None
         viewer = WorldViewer(screen, world)
+    elif args.spectate:
+        match = BotMatch(world, rules)
+        match.speed = args.speed
+        viewer = SpectatorViewer(screen, world, match)
+        viewer.set_perspective(None if args.perspective == 'world' else int(args.perspective) - 1)
     else:
         match = remote if remote is not None else Match(world, rules)
         viewer = PlayerViewer(screen, world, match.view_for(player_id), shared=remote is not None)
@@ -89,6 +98,11 @@ def main():
             world = generate_world(seed, args.radius, args.players)
             if args.preview:
                 viewer.replace_world(world)
+            elif args.spectate:
+                speed = match.speed
+                match = BotMatch(world, rules)
+                match.speed = speed
+                viewer.replace_simulation(world, match)
             else:
                 match = Match(world, rules)
                 viewer.replace_match(world, match.view_for(player_id))
@@ -107,7 +121,9 @@ def main():
                     viewer.layout()
                     dragging, drag_button, pressed_at = False, None, None
                 elif event.type == pygame.KEYDOWN:
-                    if event.key == pygame.K_ESCAPE:
+                    if args.spectate and viewer.handle_key(event.key):
+                        pass
+                    elif event.key == pygame.K_ESCAPE:
                         running = False
                     elif event.key == pygame.K_r:
                         regenerate()
@@ -173,12 +189,15 @@ def main():
             now = time.monotonic_ns()
             if match is not None:
                 match.advance(now - last_update)
-                viewer.view = match.view_for(player_id)
-                viewer.play_enabled = viewer.view.winner is None
+                if args.spectate:
+                    viewer.sync()
+                else:
+                    viewer.view = match.view_for(player_id)
+                    viewer.play_enabled = viewer.view.winner is None
                 if remote is not None:
                     viewer.play_enabled = remote.active and viewer.view.winner is None
                     viewer.notice = remote.error or remote.notice or ('Waiting for the second player...' if not remote.active else '')
-                if viewer.view.winner is not None:
+                if viewer.view.winner is not None and not args.spectate:
                     result = 'Victory' if viewer.view.winner == player_id else 'Defeat'
                     viewer.notice = f'{result} / restart shared test' if remote else f'{result} / R: new world'
             last_update = now
