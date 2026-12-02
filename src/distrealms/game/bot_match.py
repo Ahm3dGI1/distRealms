@@ -1,4 +1,4 @@
-from collections import deque
+from collections import Counter, deque
 from dataclasses import dataclass
 
 from .bot import Bot
@@ -19,9 +19,11 @@ class BotMatch:
         if len(world.capitals) != 2:
             raise ValueError('Bot matches need exactly two players.')
         self.match = Match(world, rules)
-        self.bots = [Bot(player, world.tiles, world.seed * 2 + player) for player in (0, 1)]
+        self.bots = [Bot(player, world.tiles, world.seed * 2 + player,
+                         self.match.rules.node_income, self.match.rules.capital_income) for player in (0, 1)]
         self.clock = SimulationClock()
         self.events = deque(maxlen=8)
+        self.counts = Counter()
         self.paused = False
         self.speed = 1
 
@@ -50,6 +52,7 @@ class BotMatch:
                     except ValueError as error:
                         self.events.append(BotEvent(tick, player, 'rejected', str(error)))
                     else:
+                        self.counts[order.action] += 1
                         self.events.append(BotEvent(tick, player, order.action, bot.description))
             self.match.advance(TICK_NS)
             if self.match.state.winner is not None:

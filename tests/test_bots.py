@@ -10,6 +10,16 @@ from src.distrealms.world.hex import Hex
 
 
 class BotTests(unittest.TestCase):
+    def test_recovery_is_available_when_all_slots_are_reserved(self):
+        match = border_match(capital_slots=1)
+        match.start_capture(0, Hex(-1, 1))
+        match.network.loss_percent = 100
+        match.advance(12_000_000_000)
+        view = match.view_for(0)
+        view = replace(view, reserved_slots=view.task_capacity)
+        order = Bot(0, match.state.world.tiles, 42).decide(view)
+        self.assertEqual((order.action, order.operation_id), ('verify', 1))
+
     def test_decisions_only_depend_on_the_supplied_view_and_public_terrain(self):
         match = border_match()
         view = match.view_for(0)

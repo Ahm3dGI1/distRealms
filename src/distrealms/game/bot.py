@@ -14,13 +14,16 @@ class BotOrder:
 
 
 class Bot:
-    def __init__(self, player_id, tiles, seed):
+    def __init__(self, player_id, tiles, seed, node_income=1, capital_income=2):
         self.player_id = player_id
         self.land = {p for p, tile in tiles.items() if tile.terrain.passable}
         self.random = random.Random(seed)
+        self.node_income = node_income
+        self.capital_income = capital_income
         self.goal = None
         self.attempted = {}
         self.inspected = {}
+        self.last_inspection = -1000
         self.description = 'Waiting for frontier reports'
 
     def _distances(self, start, allowed):
@@ -45,7 +48,8 @@ class Bot:
                    if observation.owner is not None and observation.owner != self.player_id}
         pending = {operation.target for operation in view.operations if not operation.confirmed}
         overdue = [op for op in view.operations if op.overdue(view.tick) and not op.verification_pending(view.tick)]
-        if overdue and view.compute >= view.verification_cost:
+        if (overdue and view.compute >= view.verification_cost
+                and (view.task_capacity <= view.reserved_slots or view.tick % 30 == 0)):
             self.description = 'Recovering a missing task result'
             return BotOrder('verify', operation_id=overdue[0].id)
         free = view.task_capacity - view.reserved_slots
@@ -66,8 +70,9 @@ class Bot:
             self.attempted[view.capital] = view.tick
             self.description = 'Fortifying the capital'
             return BotOrder('fortify', view.capital)
-        expected_income = sum(2 if p == view.capital else 1 for p in own)
-        if view.income < expected_income and view.compute >= view.inspection_cost + view.capture_cost:
+        expected_income = sum(self.capital_income if p == view.capital else self.node_income for p in own)
+        if (view.income < expected_income and view.compute >= view.inspection_cost + view.capture_cost
+                and view.tick - self.last_inspection >= 80):
             suspects = sorted(own, key=lambda p: (min((p.distance(e) for e in enemies), default=0), p))
             for target in suspects:
                 if view.tick - self.inspected.get(target, -1000) < 160:
@@ -76,6 +81,7 @@ class Bot:
                 if not any(neighbor in routes for neighbor in target.neighbors()):
                     continue
                 self.inspected[target] = view.tick
+                self.last_inspection = view.tick
                 self.description = f'Cross-checking income loss near {target.q}, {target.r}'
                 return BotOrder('cross_check', target)
         if not candidates or free <= 0 or view.compute < view.capture_cost:
@@ -83,6 +89,8 @@ class Bot:
             return None
         if capitals:
             self.goal = min(capitals, key=lambda p: p.distance(view.capital))
+        elif enemies:
+            self.goal = max(sorted(enemies), key=lambda p: p.distance(view.capital))
         elif self.goal is None or self.goal in own:
             unexplored = sorted(self.land - view.observations.keys())
             goals = unexplored or sorted(enemies) or candidates
