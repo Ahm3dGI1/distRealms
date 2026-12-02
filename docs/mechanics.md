@@ -1,6 +1,6 @@
 # Gameplay rules and validation
 
-Current checkpoint: 2026-11-21. These are implemented rules, with provisional costs and timings in `MatchRules`. The main menu is deferred. Normal play still starts through `main.py`; two-player play uses `--test-match`.
+Current checkpoint: 2026-12-08. These are implemented rules, with provisional costs and timings in `MatchRules`. The main menu is deferred. Normal play starts through `main.py`; two-player play uses `--test-match`, and autonomous spectator matches use `--spectate`.
 
 ## Captures and defense
 
@@ -38,6 +38,8 @@ Balances stay integer-valued. Fractional production is carried exactly between s
 
 Terrain is public. Ownership, defenses, and enemy capitals become known through reports. Automatic reports originate every two seconds, follow shortest logical owned paths, and take half a second per edge with a half-second minimum. Each generated report has a seeded 10% loss chance by default. Its complete return journey is scheduled as one delivery rather than simulated packet by packet.
 
+Fog is a presentation of reported coverage. A reported owned node lights its own hex and its six neighbors. Unknown areas receive a strong dark overlay; previously reported tiles outside coverage receive a lighter overlay. Received ownership loss can shrink coverage without erasing old observations. Actual hidden ownership never determines fog, including in bot perspectives. Public terrain remains inspectable; this is darkening rather than complete terrain concealment.
+
 Node markers measure time since receipt from that source, separately from the observation timestamps inside the report. Eight seconds without a receipt raises suspicion. Timeouts do not prove a crash, capture, or malicious source and do not release reservations. Check status asks the original launch node for its stored result without repeating the capture.
 
 Cross-check selects another reported owned node adjacent to the target. The return path must reach the capital without passing through the target. If no such witness and route exist, the command explains that and does not charge. Expanding another connected path can make an investigation possible.
@@ -67,9 +69,15 @@ Run these from the repository root after installing `requirements.txt`:
 .\.venv\Scripts\python.exe -m tools.playtest --seeds 7 42 105 --radius 9 --loss 10 --seconds 300
 ```
 
-The scripted runner uses private player views for decisions and the normal command methods. It alternates command ordering, expands, attacks, sometimes conceals, fortifies capitals, checks suspicious territory, and requests missing results. Authoritative state is used only to check balances and production conservation and report the outcome. It is a development tool, not a selectable solo opponent.
+The runner now uses the same autonomous bots as spectator mode. Each bot receives only its own `PlayerView`, public terrain, and public production rules. It explores toward a changing goal, redirects toward known enemy territory, prioritizes exposed capitals and reclamation, fortifies its capital, and checks suspicious income loss. Exploration tie choices and concealment choices use a seeded generator. The controller alternates which bot orders first each decision tick and submits actions through the normal Match API. No move list, hidden capital lookup, or predetermined winner is used.
 
-Validation at this checkpoint:
+The bots think once per simulated second while the match advances in fixed 100 ms steps. Investigation requests are rate-limited so they do not consume every decision. They recover overdue results, with priority when all slots are held. Speed changes simulation time, and pausing does not accumulate catch-up time. Bot behavior is independent of render frame rate and spectator perspective.
+
+In spectator mode, `1`, `2`, and `3` select either private view or the actual full map. The full map shows active attack links and a bot decision log. Private views show only that bot's reports, fog, and operations. Spectators cannot capture, fortify, investigate, or verify on a bot's behalf. `Space` pauses, brackets change speed, and `R` generates a new match. The bots are baseline heuristic opponents, not a learned or optimal policy; human-versus-bot mode remains unimplemented.
+
+Current validation: 150 tests pass. The actual Pygame app loop was exercised through both private perspectives, pause/resume, speed changes, resizing, a bot victory, and restart. Radius-9 seeds 7, 42, and 105 finished at 69, 208, and 126 simulated seconds, with winners 0, 0, and 1 respectively. Radius-5 seeds finished at 36, 36, and 62 seconds, with winners 1, 0, and 0. Automated bots move faster than human players; these are demonstration results, not balance targets. Headless runs also check non-negative integer balances and conservation of production.
+
+Earlier validation from the 2026-11-21 checkpoint, using the previous scripted test policy:
 
 - 132 tests pass, including source loss, simultaneous capital attacks, hidden information, fortification during attacks, exact fractional accounting, signed lies, tampering, replay rejection, lost inspection replies, and reclamation.
 - Real loopback host/client tests cover conceal, cross-check, reclaim, fortify, and victory, including private evidence and disabled actions after completion.

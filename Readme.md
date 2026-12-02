@@ -2,7 +2,7 @@
 
 A real-time strategy prototype built with Python and Pygame, inspired by distributed systems. Expand from a capital across a hex map, capture nodes, and spend their compute on operations. Your view of ownership comes from reports that can arrive late or get lost.
 
-This is an early MVP. You can explore a solo map or play a two-player match in separate windows on the same computer. There is no AI opponent or main menu yet.
+This is an early MVP. You can explore a solo map, play a two-player match in separate windows on the same computer, or watch two autonomous bots. There is no human-versus-bot mode or main menu yet.
 
 ## Setup
 
@@ -29,6 +29,8 @@ A capture costs 20 compute, takes four seconds, and occupies one task slot. Each
 You can also capture reported enemy nodes. **Fortify** costs 30 compute and adds four seconds to incoming captures, including attacks already underway. Incoming attacks are hidden from the defender. Capturing a capital wins immediately and stops the match; use **R** to restart solo, or close and relaunch both shared windows.
 
 Owned nodes automatically report on themselves and their neighbors every two seconds. Reports travel through connected owned nodes, taking half a second per link, with a half-second minimum. By default, 10% are lost. Roads show reported connections, and ownership on the map is the last received claim.
+
+Fog darkens tiles outside the neighborhood of your reported owned nodes. Previously reported tiles stay dimly visible when that coverage is lost. Fog follows received claims, so it cannot expose a concealed takeover before your reports do.
 
 The small marker on each owned node shows how long ago its last report arrived. Amber means a report is overdue, which alone does not prove the node has failed. If a capture's completion is missing for eight seconds after its scheduled finish, select its target and click **Check status**. This costs 5 compute and needs no task slot. The reply can also be lost; after another eight seconds you can try again.
 
@@ -68,6 +70,24 @@ For separate launches, run `main.py --host` in one terminal and `main.py --join`
 
 Connections are limited to the same computer. Internet play and reconnection are not supported. Simulated report loss happens inside the game, separately from the connection between windows.
 
+## Watch a bot match
+
+```powershell
+.\.venv\Scripts\python.exe main.py --spectate
+```
+
+The bots explore, pursue enemy capitals, fortify, investigate suspicious income loss, and recover missing task results. They make decisions from their own reports and public terrain. The full-map spectator view gives them no extra information. They use rule-based AI, with no machine-learning model or online service; moves and winners are not predetermined.
+
+Use **1** for Bot 1's view, **2** for Bot 2's view, and **3** for the full map, or cycle with **Tab**. **Space** pauses; **[** and **]** change speed from 1x to 8x. The same controls are available as buttons. **L** shows decisions in the full-map view and received reports in a bot's view. **R** starts a fresh map with new capital positions.
+
+For a quick repeatable demonstration:
+
+```powershell
+.\.venv\Scripts\python.exe main.py --spectate --seed 42 --radius 5 --speed 2
+```
+
+Omit `--seed` to get a new world each launch. You can also start with `--perspective 1` or `--perspective 2`. Spectator mode is read-only and currently supports two bots.
+
 ## Development
 
 | Location | Contents |
@@ -89,7 +109,7 @@ Run the tests:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-Run unattended matches against generated maps:
+Run the same bots without a window and print match results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m tools.playtest --seeds 7 42 105 --loss 10
