@@ -35,8 +35,8 @@ class BotMatch:
             return
         for _ in range(self.clock.advance(elapsed_ns * self.speed)):
             tick = self.match.state.tick
-            if tick % TICKS_PER_SECOND == 0:
-                first = (tick // TICKS_PER_SECOND) % 2
+            if tick % (3 * TICKS_PER_SECOND) == 0:
+                first = (tick // (3 * TICKS_PER_SECOND)) % 2
                 for player in (first, 1 - first):
                     bot = self.bots[player]
                     order = bot.decide(self.view_for(player))

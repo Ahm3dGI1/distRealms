@@ -89,20 +89,19 @@ class Bot:
             return None
         if capitals:
             self.goal = min(capitals, key=lambda p: p.distance(view.capital))
-        elif enemies:
-            self.goal = max(sorted(enemies), key=lambda p: p.distance(view.capital))
-        elif self.goal is None or self.goal in own:
-            unexplored = sorted(self.land - view.observations.keys())
-            goals = unexplored or sorted(enemies) or candidates
-            ranked = sorted(goals, key=lambda p: (-p.distance(view.capital), p))
-            self.goal = self.random.choice(ranked[:max(1, len(ranked) // 5)])
-        distances = self._distances(self.goal, self.land)
+        else:
+            self.goal = None
+        distances = self._distances(self.goal, self.land) if self.goal is not None else {}
+        variation = {p: self.random.uniform(0, 3) for p in sorted(candidates)}
         def score(position):
             unknown = sum(neighbor in self.land and neighbor not in view.observations
                           for neighbor in position.neighbors())
-            return (distances.get(position, 1000) * 4 - unknown * 2
-                    - (3 if position in enemies else 0), position)
+            direction = distances.get(position, 1000) * 4 if capitals else position.distance(view.capital) * 0.15
+            return (direction - unknown * 3 - variation[position]
+                    - (2 if position in enemies else 0), position)
         target = min(candidates, key=score)
+        if not capitals:
+            self.goal = target
         concealed = (target in enemies and view.observations[target].capital_for is None
                      and view.income >= 5 and self.random.random() < 0.3)
         return self._capture(target, view, concealed)

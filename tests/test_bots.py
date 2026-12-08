@@ -4,12 +4,27 @@ import unittest
 from test_takeovers import border_match
 from src.distrealms.game.bot import Bot
 from src.distrealms.game.bot_match import BotMatch
+from src.distrealms.game.match import Match
 from src.distrealms.game.rules import MatchRules
 from src.distrealms.world.generation import generate_world
 from src.distrealms.world.hex import Hex
 
 
 class BotTests(unittest.TestCase):
+    def test_exploration_goal_is_a_reported_frontier_not_an_inferred_enemy_position(self):
+        world = generate_world(42, 5)
+        match = Match(world, MatchRules(report_loss_percent=0))
+        match.advance(2_500_000_000)
+        view = match.view_for(0)
+        bot = Bot(0, world.tiles, 42)
+        order = bot.decide(view)
+        self.assertIsNotNone(order)
+        self.assertIn(order.target, view.observations)
+        self.assertIn(bot.goal, view.observations)
+        self.assertNotEqual(bot.goal, world.capitals[1])
+        self.assertTrue(any(view.observations.get(p) is not None and view.observations[p].owner == 0
+                            for p in order.target.neighbors()))
+
     def test_recovery_is_available_when_all_slots_are_reserved(self):
         match = border_match(capital_slots=1)
         match.start_capture(0, Hex(-1, 1))
