@@ -207,6 +207,8 @@ def main():
                 pygame.image.save(screen, str(args.screenshot))
                 running = False
             clock.tick(60)
+    except KeyboardInterrupt:
+        pass
     finally:
         if remote is not None:
             remote.close()
