@@ -12,6 +12,21 @@ from src.distrealms.world.generation import generate_world
 
 
 class SpectatorTests(unittest.TestCase):
+    def test_concealed_markers_are_visible_only_in_the_full_map(self):
+        target = next(p for p, node in self.simulation.match.state.nodes.items() if node.owner is None)
+        node = self.simulation.match.state.nodes[target]
+        node.owner, node.disguised_for = 0, 1
+        self.viewer.camera.fit(self.world.radius)
+        with patch.object(self.viewer, 'draw_conceal_marker') as marker:
+            self.viewer.draw_map_indicators()
+        marker.assert_called_once()
+        self.assertEqual(marker.call_args.args[1:], (0, 1))
+        for player in (0, 1):
+            self.viewer.set_perspective(player)
+            with patch.object(self.viewer, 'draw_conceal_marker') as marker:
+                self.viewer.draw_map_indicators()
+            marker.assert_not_called()
+
     @classmethod
     def setUpClass(cls):
         pygame.display.init()

@@ -1,10 +1,12 @@
+import math
+
 import pygame
 
 from ..game.reports import Observation
-from .camera import tile_center
+from .camera import TILE_HEIGHT, TILE_WIDTH, tile_center
 from .player import PlayerViewer
 from .terrain import PLAYER_COLORS
-from .theme import GOLD, MUTED
+from .theme import DARK, GOLD, MUTED
 from .viewer import WorldViewer
 
 
@@ -117,7 +119,8 @@ class SpectatorViewer(PlayerViewer):
         elif self.simulation.paused:
             self.notice = 'Paused / Space: resume / Tab: view'
         else:
-            self.notice = 'Space: pause / Tab: switch view'
+            self.notice = ('Diamond: concealed / ring: capture' if self.perspective is None
+                           else 'Reported view / Tab: switch view')
         super().draw(seconds)
         self.panel(self.watch_bar)
         for player, label, button in zip((0, 1, None), ('1: Bot 1', '2: Bot 2', '3: World'), self.watch_buttons):
@@ -159,15 +162,45 @@ class SpectatorViewer(PlayerViewer):
         if self.perspective is not None:
             return super().draw_map_indicators()
         self.screen.set_clip(self.camera.viewport)
+        for position, node in self.simulation.match.state.nodes.items():
+            if node.disguised_for is not None:
+                point = self.camera.to_screen(tile_center(position))
+                if self.camera.viewport.collidepoint(point):
+                    self.draw_conceal_marker(point, node.owner, node.disguised_for)
         for operation in self.simulation.match.operations.values():
             if operation.completion is not None:
                 continue
             source = self.camera.to_screen(tile_center(operation.source))
             target = self.camera.to_screen(tile_center(operation.target))
             color = PLAYER_COLORS[operation.player_id]
-            pygame.draw.line(self.screen, color, source, target, 2)
-            pygame.draw.circle(self.screen, color, (round(target.x), round(target.y)), 4)
+            if operation.disguised:
+                delta = target - source
+                length = delta.length()
+                if length:
+                    direction = delta / length
+                    for start in range(0, round(length), 9):
+                        pygame.draw.line(self.screen, color, source + direction * start,
+                                         source + direction * min(start + 5, length), 2)
+            else:
+                pygame.draw.line(self.screen, color, source, target, 2)
+            radius = max(6, round(13 * self.camera.zoom))
+            center = round(target.x), round(target.y)
+            pygame.draw.circle(self.screen, DARK, center, radius, 3)
+            elapsed = self.simulation.match.state.tick - operation.started_tick
+            duration = max(1, operation.finishes_tick - operation.started_tick)
+            progress = max(0.01, min(1, elapsed / duration))
+            rect = pygame.Rect(center[0] - radius, center[1] - radius, radius * 2, radius * 2)
+            pygame.draw.arc(self.screen, color, rect, -math.pi / 2, -math.pi / 2 + progress * math.tau, 3)
         self.screen.set_clip(None)
+
+    def draw_conceal_marker(self, point, controller, allegiance):
+        x = round(point.x + TILE_WIDTH * self.camera.zoom * 0.24)
+        y = round(point.y - TILE_HEIGHT * self.camera.zoom * 0.2)
+        size = max(4, min(9, round(10 * self.camera.zoom)))
+        corners = [(x, y - size), (x + size, y), (x, y + size), (x - size, y)]
+        pygame.draw.polygon(self.screen, DARK, corners)
+        pygame.draw.polygon(self.screen, PLAYER_COLORS[controller], corners, 2)
+        pygame.draw.circle(self.screen, PLAYER_COLORS[allegiance], (x, y), max(1, size // 3))
 
     def log_label(self):
         return super().log_label() if self.perspective is not None else 'Bot decisions [L]'

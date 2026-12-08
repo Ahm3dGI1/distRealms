@@ -4,3 +4,5 @@ __pycache__/
 *.egg-info/
 .notebook/
 docs/roadmap.md
+record_demo.py
+recordings/
