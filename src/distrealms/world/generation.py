@@ -16,6 +16,10 @@ class GenerationError(RuntimeError):
     pass
 
 
+def capital_separation(radius: int) -> int:
+    return max(6, radius * 3 // 2)
+
+
 class Noise:
     """A small interpolated random field; enough for broad terrain regions."""
 
@@ -98,6 +102,9 @@ def choose_capitals(world: World, players: int, rng: random.Random) -> tuple[Hex
                 continue
             suitable = True
             for capital in chosen:
+                if players == 2 and capital.distance(candidate) != capital_separation(world.radius):
+                    suitable = False
+                    break
                 if capital not in distances:
                     distances[capital] = world.distances_from(capital)
                 if distances[capital].get(candidate, 0) < world.radius:

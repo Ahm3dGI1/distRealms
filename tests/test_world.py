@@ -1,11 +1,22 @@
 import unittest
 
-from src.distrealms.world.generation import generate_world
+from src.distrealms.world.generation import capital_separation, generate_world
 from src.distrealms.world.hex import Hex, hexagon
 from src.distrealms.world.model import Biome, Terrain
 
 
 class WorldTests(unittest.TestCase):
+    def test_two_player_starts_have_a_fixed_hex_gap_for_each_map_size(self):
+        for radius in (5, 9, 15):
+            positions = set()
+            for seed in range(16):
+                world = generate_world(seed, radius)
+                first, second = world.capitals
+                self.assertEqual(first.distance(second), capital_separation(radius))
+                self.assertGreaterEqual(world.distances_from(first)[second], capital_separation(radius))
+                positions.add(world.capitals)
+            self.assertGreater(len(positions), 1)
+
     def test_hex_geometry(self):
         self.assertEqual(len(hexagon(9)), 271)
         origin = Hex(0, 0)
