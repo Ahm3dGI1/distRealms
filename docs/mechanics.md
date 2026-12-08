@@ -2,6 +2,8 @@
 
 Current checkpoint: 2026-12-08. These are implemented rules, with provisional costs and timings in `MatchRules`. The main menu is deferred. Normal play starts through `main.py`; two-player play uses `--test-match`, and autonomous spectator matches use `--spectate`.
 
+Two-player generation now uses an exact geometric separation of `max(6, floor(1.5 * radius))` hexes between capitals. This is 7, 10, and 13 hexes at radii 5, 7, and 9 respectively. Terrain routes may be longer. Placement still varies with the seed and retains connected-land and expansion-space checks. The existing walking-distance rules for 3-4 starting capitals remain unchanged. Seeds can produce different worlds from older versions after this placement change.
+
 ## Captures and defense
 
 | Action | Cost | Task slots | Timing |
@@ -69,13 +71,17 @@ Run these from the repository root after installing `requirements.txt`:
 .\.venv\Scripts\python.exe -m tools.playtest --seeds 7 42 105 --radius 9 --loss 10 --seconds 300
 ```
 
-The runner now uses the same autonomous bots as spectator mode. Each bot receives only its own `PlayerView`, public terrain, and public production rules. It explores toward a changing goal, redirects toward known enemy territory, prioritizes exposed capitals and reclamation, fortifies its capital, and checks suspicious income loss. Exploration tie choices and concealment choices use a seeded generator. The controller alternates which bot orders first each decision tick and submits actions through the normal Match API. No move list, hidden capital lookup, or predetermined winner is used.
+The runner uses the same autonomous bots as spectator mode. Each bot receives only its own `PlayerView`, public terrain, and public production rules. Before an enemy capital is reported, it scores reported frontier candidates for nearby unexplored land with seeded variation. It no longer selects a far-away unexplored goal or an opposing direction based on its starting position. A reported enemy capital becomes a navigation goal only after that report arrives. The bot also prioritizes reclamation, fortifies its capital, and checks suspicious income loss. The controller alternates which bot orders first each decision tick and submits actions through the normal Match API. No move list, hidden capital lookup, or predetermined winner is used.
 
-The bots think once per simulated second while the match advances in fixed 100 ms steps. Investigation requests are rate-limited so they do not consume every decision. They recover overdue results, with priority when all slots are held. Speed changes simulation time, and pausing does not accumulate catch-up time. Bot behavior is independent of render frame rate and spectator perspective.
+The bots think once per three simulated seconds while the match advances in fixed 100 ms steps. Investigation requests are rate-limited so they do not consume every decision. They recover overdue results, with priority when all slots are held. Speed changes simulation time, and pausing does not accumulate catch-up time. Bot behavior is independent of render frame rate and spectator perspective.
 
 In spectator mode, `1`, `2`, and `3` select either private view or the actual full map. The full map shows active attack links and a bot decision log. Private views show only that bot's reports, fog, and operations. Spectators cannot capture, fortify, investigate, or verify on a bot's behalf. `Space` pauses, brackets change speed, and `R` generates a new match. The bots are baseline heuristic opponents, not a learned or optimal policy; human-versus-bot mode remains unimplemented.
 
-Current validation: 150 tests pass. The actual Pygame app loop was exercised through both private perspectives, pause/resume, speed changes, resizing, a bot victory, and restart. Radius-9 seeds 7, 42, and 105 finished at 69, 208, and 126 simulated seconds, with winners 0, 0, and 1 respectively. Radius-5 seeds finished at 36, 36, and 62 seconds, with winners 1, 0, and 0. Automated bots move faster than human players; these are demonstration results, not balance targets. Headless runs also check non-negative integer balances and conservation of production.
+Full-map concealed nodes have a small diamond with the controller's color on its outline and the former allegiance at its center. Ongoing captures have a thin progress ring; concealed attempts use dashed links. These markers show actual state only in the full-map spectator view. Private perspectives never use this information. No extra labels are placed on every hex; the selected-node card explains concealed ownership in words.
+
+The terminal interruption shown as `KeyboardInterrupt` is now handled as a clean exit from the game loop, with Pygame cleanup. A local rendering check at 1280 x 800 averaged roughly 5 ms per warm frame on a radius-5 test; this is a measurement on the development machine, not a performance guarantee.
+
+Current validation: 154 tests pass, including clean interruption, fixed capital gaps across multiple map sizes and seeds, frontier-only exploration goals, and concealed-marker privacy. With the new placement and slower exploration, radius-5 seeds 7, 42, and 105 finished at 98, 83, and 68 simulated seconds and reached first contact at 40, 45, and 27 seconds. Headless runs check non-negative integer balances and conservation of production. Earlier measurements from the old placement and direct-exploration policy are no longer representative. Automated bots still move faster than human players; these are demonstration results, not balance targets.
 
 Earlier validation from the 2026-11-21 checkpoint, using the previous scripted test policy:
 

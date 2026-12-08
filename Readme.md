@@ -58,6 +58,8 @@ To use a fixed map, change its size, or adjust report loss:
 
 Radius ranges from 5 to 20; the default is 9. Loss accepts 0–100 percent. Use `--preview` to inspect the full world, or `--help` for all launch options. The `--players` option places 2–4 capitals in solo/preview mode; it does not add AI players.
 
+Two-player capitals have a fixed hex separation for each map size: 7 hexes at radius 5 and 13 at radius 9. Positions still change between worlds; terrain can make the walking route longer.
+
 ## Two-player testing
 
 ```powershell
@@ -76,7 +78,9 @@ Connections are limited to the same computer. Internet play and reconnection are
 .\.venv\Scripts\python.exe main.py --spectate
 ```
 
-The bots explore, pursue enemy capitals, fortify, investigate suspicious income loss, and recover missing task results. They make decisions from their own reports and public terrain. The full-map spectator view gives them no extra information. They use rule-based AI, with no machine-learning model or online service; moves and winners are not predetermined.
+The bots start without enemy locations and explore their reported local frontiers. They pursue an enemy capital only after receiving a report identifying it. They also fortify, investigate suspicious income loss, and recover missing task results. Decisions are spaced three simulated seconds apart. The full-map spectator view gives them no extra information. They use rule-based AI, with no machine-learning model or online service; moves and winners are not predetermined.
+
+In the full-map view, a small diamond marks concealed control: its outline is the actual owner's color and its center is the allegiance being advertised. Thin rings show capture progress; dashed links indicate concealed capture attempts. Select a node for details. These truth-revealing cues are absent from private views.
 
 Use **1** for Bot 1's view, **2** for Bot 2's view, and **3** for the full map, or cycle with **Tab**. **Space** pauses; **[** and **]** change speed from 1x to 8x. The same controls are available as buttons. **L** shows decisions in the full-map view and received reports in a bot's view. **R** starts a fresh map with new capital positions.
 
