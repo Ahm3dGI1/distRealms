@@ -1,4 +1,5 @@
 import unittest
+from fractions import Fraction
 
 from src.distrealms.game.match import Match
 from src.distrealms.game.rules import MatchRules
@@ -28,7 +29,7 @@ class CaptureTests(unittest.TestCase):
         self.assertIsNone(match.state.nodes[target].owner)
         match.advance(100_000_000)
         self.assertEqual(match.state.nodes[target].owner, 0)
-        self.assertEqual(match.income_per_second(0), 3)
+        self.assertEqual(match.income_per_second(0), Fraction(9, 4))
         self.assertEqual(match.state.players[0].compute, before - match.rules.capture_cost + 8)
         self.assertIsNone(match.view_for(0).observations[target].owner)
         operation = match.view_for(0).operations[0]
@@ -44,7 +45,7 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(match.reserved_slots(0), 0)
         balance = match.state.players[0].compute
         match.advance(1_000_000_000)
-        self.assertEqual(match.state.players[0].compute, balance + 3)
+        self.assertEqual(match.state.players[0].compute, balance + 2)
 
     def test_rejected_commands_do_not_charge_or_reserve(self):
         match = make_match()
@@ -96,7 +97,7 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(match.reserved_slots(0), 0)
 
     def test_simultaneous_captures_resolve_by_operation_id(self):
-        match = make_match(capture_cost=20)
+        match = make_match(capture_cost=20, node_income=1)
         match.start_capture(0, Hex(-1, 0))
         match.start_capture(1, Hex(1, 0))
         match.advance(4_500_000_000)
@@ -118,7 +119,7 @@ class CaptureTests(unittest.TestCase):
             match.start_capture(0, Hex(-2, 1))
         self.assertEqual(match.state.players[0].compute, balance)
         self.assertEqual(len(match.operations), 1)
-        match.advance(6_000_000_000)
+        match.advance(10_000_000_000)
         self.assertGreaterEqual(match.state.players[0].compute, match.rules.capture_cost)
         match.start_capture(0, Hex(-2, 1))
         self.assertEqual(len(match.operations), 2)

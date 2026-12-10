@@ -37,7 +37,7 @@ class ClientTests(unittest.TestCase):
         for client in (self.first, self.second):
             self.assertTrue(client.view.operations[0].confirmed)
             self.assertEqual(len(client.view.operations), 1)
-            self.assertEqual(client.view.income, 3)
+            self.assertEqual(client.view.income, 2.25)
         before = self.first.view.tick
         self.first.advance(50_000_000_000)
         self.assertEqual(self.first.view.tick, before)

@@ -9,7 +9,7 @@ from src.distrealms.world.model import Terrain, Tile, World
 def border_match(**rules):
     world = World(7, 3, {p: Tile(Terrain.GRASS) for p in hexagon(3)},
                   (Hex(-2, 0), Hex(2, 0)))
-    match = Match(world, MatchRules(**{'report_loss_percent': 0, 'report_hop_ticks': 5, **rules}))
+    match = Match(world, MatchRules(**{'report_loss_percent': 0, 'report_hop_ticks': 5, 'node_income': 1, **rules}))
     match.state.nodes[Hex(-1, 0)].owner = 0
     match.state.nodes[Hex(0, 0)].owner = 1
     match.state.nodes[Hex(1, 0)].owner = 1

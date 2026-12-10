@@ -1,4 +1,5 @@
 import unittest
+from fractions import Fraction
 
 from src.distrealms.game.match import Match
 from src.distrealms.game.rules import MatchRules
@@ -24,11 +25,11 @@ class EconomyTests(unittest.TestCase):
         node = match.state.nodes[Hex(0, 0)]
         node.owner = 0
         self.assertEqual(match.task_capacity(0), 3)
-        self.assertEqual(match.income_per_second(0), 3)
+        self.assertEqual(match.income_per_second(0), Fraction(9, 4))
         match.advance(1_000_000_000)
         node.owner = 1
         match.advance(1_000_000_000)
-        self.assertEqual([p.compute for p in match.state.players.values()], [55, 55])
+        self.assertEqual([p.compute for p in match.state.players.values()], [54, 54])
         self.assertEqual(match.task_capacity(0), 2)
         self.assertEqual(match.task_capacity(1), 3)
 
@@ -36,7 +37,7 @@ class EconomyTests(unittest.TestCase):
         match = make_match()
         node = match.state.nodes[Hex(0, 0)]
         node.owner = 0
-        match.advance(300_000_000)
+        match.advance(400_000_000)
         self.assertEqual(match.state.players[0].compute, 50)
         node.owner = 1
         match.advance(100_000_000)
@@ -55,11 +56,52 @@ class EconomyTests(unittest.TestCase):
                 self.assertEqual(match.state, reference.state)
                 self.assertEqual(match.clock.pending_ns, reference.clock.pending_ns)
 
+    def test_an_ordinary_node_produces_one_compute_every_four_seconds(self):
+        match = make_match()
+        match.state.nodes[Hex(0, 0)].owner = 0
+        self.assertEqual(match.rules.node_income, Fraction(1, 4))
+        self.assertEqual(match.rules.capital_income, 2)
+        match.advance(4_000_000_000)
+        self.assertEqual(match.state.players[0].compute, 59)
+        self.assertEqual(match.state.players[1].compute, 58)
+        self.assertTrue(all(type(player.compute) is int for player in match.state.players.values()))
+
+    def test_a_concealed_node_splits_quarter_production_without_rounding_loss(self):
+        match = make_match()
+        node = match.state.nodes[Hex(0, 0)]
+        node.owner, node.disguised_for = 0, 1
+        self.assertEqual(match.income_per_second(0), Fraction(17, 8))
+        self.assertEqual(match.income_per_second(1), Fraction(17, 8))
+        match.advance(8_000_000_000)
+        self.assertEqual([p.compute for p in match.state.players.values()], [67, 67])
+        self.assertEqual(sum(p.income_remainder for p in match.state.players.values()), 0)
+        self.assertEqual(match.task_capacity(0), 2)
+        self.assertEqual(match.task_capacity(1), 3)
+
+    def test_fractional_production_remains_exact_across_frame_partitions(self):
+        first, second = make_match(), make_match()
+        for match in (first, second):
+            node = match.state.nodes[Hex(0, 0)]
+            node.owner, node.disguised_for = 0, 1
+        first.advance(7_900_000_000)
+        for _ in range(158):
+            second.advance(50_000_000)
+        self.assertEqual(first.state, second.state)
+        total = sum(p.compute + p.income_remainder / 10 for p in first.state.players.values())
+        self.assertEqual(total, 100 + Fraction(17, 4) * Fraction(79, 10))
+
     def test_production_values_are_configurable(self):
         match = make_match(MatchRules(starting_compute=20, capital_income=5, capital_slots=3))
         match.advance(1_000_000_000)
         self.assertEqual(match.state.players[0].compute, 25)
         self.assertEqual(match.task_capacity(0), 3)
+
+    def test_node_production_accepts_exact_fractional_rates(self):
+        for rate in (0, 1, Fraction(1, 8), Fraction(3, 2)):
+            with self.subTest(rate=rate):
+                match = make_match(MatchRules(node_income=rate))
+                match.state.nodes[Hex(0, 0)].owner = 0
+                self.assertEqual(match.income_per_second(0), 2 + rate)
 
     def test_spending_is_atomic_and_does_not_touch_another_player(self):
         match = make_match()
@@ -90,7 +132,8 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual([p.compute for p in match.state.players.values()], [50, 50])
 
     def test_invalid_rules_and_unknown_players_are_rejected(self):
-        for rules in ({"node_income": -1}, {"capital_income": 0}, {"node_slots": 0},
+        for rules in ({"node_income": -1}, {"node_income": Fraction(-1, 4)}, {"node_income": 0.25},
+                      {"node_income": "0.25"}, {"capital_income": 0}, {"node_slots": 0},
                       {"starting_compute": 0.5}, {"node_income": True}):
             with self.subTest(rules=rules), self.assertRaises(ValueError):
                 MatchRules(**rules)

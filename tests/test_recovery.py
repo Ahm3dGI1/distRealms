@@ -9,7 +9,7 @@ from src.distrealms.world.model import Terrain, Tile, World
 def missing_completion(failed=False):
     world = World(7, 3, {position: Tile(Terrain.GRASS) for position in hexagon(3)},
                   (Hex(-2, 0), Hex(2, 0)))
-    match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5, capital_slots=1))
+    match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5, capital_slots=1, node_income=1))
     match.advance(2_500_000_000)
     match.start_capture(0, Hex(-1, 0))
     if failed:
