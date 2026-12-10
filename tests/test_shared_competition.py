@@ -8,7 +8,7 @@ from src.distrealms.world.hex import Hex
 
 class SharedCompetitionTests(unittest.TestCase):
     def setUp(self):
-        self.host = LocalHost(border_match())
+        self.host = LocalHost(border_match(capture_cost=20))
         self.addCleanup(self.host.close)
         self.clients = []
         for _ in range(2):

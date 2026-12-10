@@ -10,7 +10,7 @@ class MatchRules:
     capital_slots: int = 2
     report_interval_ticks: int = 20
     report_hop_ticks: int = 20
-    capture_cost: int = 20
+    capture_cost: int = 40
     capture_ticks: int = 40
     capture_slots: int = 1
     report_timeout_ticks: int = 80

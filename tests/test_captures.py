@@ -18,8 +18,10 @@ class CaptureTests(unittest.TestCase):
     def test_capture_costs_compute_then_produces_income_before_confirmation(self):
         match = make_match()
         target = Hex(-1, 0)
+        before = match.state.players[0].compute
         operation_id = match.start_capture(0, target)
-        self.assertEqual(match.state.players[0].compute, 35)
+        self.assertEqual(match.rules.capture_cost, 40)
+        self.assertEqual(match.state.players[0].compute, before - match.rules.capture_cost)
         self.assertEqual(match.reserved_slots(0), 1)
         self.assertEqual(match.view_for(1).operations, ())
         match.advance(3_900_000_000)
@@ -27,7 +29,7 @@ class CaptureTests(unittest.TestCase):
         match.advance(100_000_000)
         self.assertEqual(match.state.nodes[target].owner, 0)
         self.assertEqual(match.income_per_second(0), 3)
-        self.assertEqual(match.state.players[0].compute, 43)
+        self.assertEqual(match.state.players[0].compute, before - match.rules.capture_cost + 8)
         self.assertIsNone(match.view_for(0).observations[target].owner)
         operation = match.view_for(0).operations[0]
         self.assertFalse(operation.confirmed)
@@ -55,7 +57,7 @@ class CaptureTests(unittest.TestCase):
         match.start_capture(0, Hex(-1, 0))
         with self.assertRaisesRegex(ValueError, "already assigned"):
             match.start_capture(0, Hex(-1, 0))
-        self.assertEqual(match.state.players[0].compute, 35)
+        self.assertEqual(match.state.players[0].compute, 55 - match.rules.capture_cost)
         self.assertEqual(match.reserved_slots(0), 1)
 
     def test_busy_or_unaffordable_work_waits_without_charging(self):
@@ -63,7 +65,7 @@ class CaptureTests(unittest.TestCase):
         match.start_capture(0, Hex(-1, 0))
         with self.assertRaisesRegex(ValueError, "No free task slots"):
             match.start_capture(0, Hex(-2, 1))
-        self.assertEqual(match.state.players[0].compute, 35)
+        self.assertEqual(match.state.players[0].compute, 55 - match.rules.capture_cost)
         poor = make_match(starting_compute=0)
         with self.assertRaisesRegex(ValueError, "Not enough compute"):
             poor.start_capture(0, Hex(-1, 0))
@@ -81,7 +83,7 @@ class CaptureTests(unittest.TestCase):
         self.assertFalse(match.view_for(0).operations[0].confirmed)
         self.assertIsNone(match.view_for(0).operations[0].outcome)
         self.assertEqual(match.reserved_slots(0), 1)
-        self.assertEqual(match.state.players[0].compute, 35)
+        self.assertEqual(match.state.players[0].compute, 55 - match.rules.capture_cost)
 
     def test_stale_neutral_claim_cannot_overwrite_an_owned_node(self):
         match = make_match()
@@ -94,7 +96,7 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(match.reserved_slots(0), 0)
 
     def test_simultaneous_captures_resolve_by_operation_id(self):
-        match = make_match()
+        match = make_match(capture_cost=20)
         match.start_capture(0, Hex(-1, 0))
         match.start_capture(1, Hex(1, 0))
         match.advance(4_500_000_000)
@@ -104,6 +106,22 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(match.state.nodes[Hex(0, 0)].owner, 1)
         self.assertEqual(match.view_for(1).operations[-1].outcome, "captured")
         self.assertEqual(match.view_for(0).operations[-1].outcome, "unavailable")
+
+    def test_default_cost_requires_income_before_a_second_capture(self):
+        match = make_match()
+        match.start_capture(0, Hex(-1, 0))
+        match.advance(4_500_000_000)
+        self.assertEqual(match.reserved_slots(0), 0)
+        balance = match.state.players[0].compute
+        self.assertLess(balance, match.rules.capture_cost)
+        with self.assertRaisesRegex(ValueError, 'Not enough compute'):
+            match.start_capture(0, Hex(-2, 1))
+        self.assertEqual(match.state.players[0].compute, balance)
+        self.assertEqual(len(match.operations), 1)
+        match.advance(6_000_000_000)
+        self.assertGreaterEqual(match.state.players[0].compute, match.rules.capture_cost)
+        match.start_capture(0, Hex(-2, 1))
+        self.assertEqual(len(match.operations), 2)
 
     def test_delivered_observation_alone_does_not_release_a_reservation(self):
         match = make_match()

@@ -7,7 +7,7 @@ from src.distrealms.world.hex import Hex
 
 
 def compromised_match():
-    match = border_match()
+    match = border_match(capture_cost=20)
     match.start_capture(0, Hex(0, 0), disguised=True)
     match.advance(5_000_000_000)
     return match

@@ -50,7 +50,7 @@ class LocalHostTests(unittest.TestCase):
         command = {'id': 1, 'action': 'capture', 'target': [target.q, target.r]}
         first.queue(command); first.queue(command); first.flush()
         self.host.poll(0)
-        self.assertEqual(self.host.match.state.players[0].compute, 35)
+        self.assertEqual(self.host.match.state.players[0].compute, 55 - self.host.match.rules.capture_cost)
         self.assertEqual(self.host.match.state.players[1].compute, 55)
         self.assertEqual(len(self.host.match.operations), 1)
         self.host.poll(4_500_000_000)

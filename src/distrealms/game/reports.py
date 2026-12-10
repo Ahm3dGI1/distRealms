@@ -68,7 +68,7 @@ class PlayerView:
     reports: tuple[ReceivedReport, ...]
     operations: tuple["OperationView", ...] = ()
     reserved_slots: int = 0
-    capture_cost: int = 20
+    capture_cost: int = 40
     capture_ticks: int = 40
     capture_slots: int = 1
     last_received: dict[Hex, int] = field(default_factory=dict)
