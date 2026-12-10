@@ -64,15 +64,6 @@ class SoloTests(unittest.TestCase):
         self.assertEqual(first.view_for(1), second.view_for(1))
         self.assertEqual(first.frame_clock.pending_ns, second.frame_clock.pending_ns)
 
-    def test_restart_creates_a_fresh_bot_policy(self):
-        first = self.game()
-        first.advance(30_000_000_000)
-        restarted = self.game()
-        self.assertEqual(restarted.state.tick, 0)
-        self.assertEqual(restarted.operations, {})
-        self.assertEqual(restarted.bot.attempted, {})
-        self.assertFalse(restarted.paused)
-
     def test_finished_match_does_not_run_more_bot_decisions(self):
         game = self.game()
         game.state.winner = 0

@@ -2,8 +2,8 @@ from dataclasses import replace
 import heapq
 import unittest
 
-from test_concealment import compromised_match
-from test_network import advance, make_network
+from tests.support import compromised_match
+from tests.support import advance_network, make_network
 from src.distrealms.game.reports import Completion, Observation, Report
 from src.distrealms.game.security import report_payload
 from src.distrealms.world.hex import Hex
@@ -12,15 +12,18 @@ from src.distrealms.world.hex import Hex
 class ReportSecurityTests(unittest.TestCase):
     def test_tampering_with_signed_observations_is_rejected_before_receipt(self):
         network = make_network()
-        advance(network, 10)
+        advance_network(network, 10)
         due, identity, packet = heapq.heappop(network.pending)
         report = packet.reports[0]
         observation = Observation(1, report.route[0], 10)
         tampered = replace(report, observations=((Hex(1, 0), observation),))
         heapq.heappush(network.pending, (due, identity, replace(packet, reports=(tampered,))))
-        advance(network, 5)
+        advance_network(network, 5)
         self.assertEqual(network.invalid_reports[0], 1)
-        self.assertEqual(network.knowledge[0].observations[Hex(1, 0)].owner, 0)
+        knowledge = network.knowledge[0]
+        self.assertEqual(knowledge.observations[Hex(1, 0)].owner, 0)
+        self.assertNotIn(report.id, [received.report.id for received in knowledge.reports])
+        self.assertNotIn(report.route[0], knowledge.last_received)
 
     def test_a_captured_node_retains_its_key_and_can_sign_its_own_lie(self):
         match = compromised_match()

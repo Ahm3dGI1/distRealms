@@ -1,22 +1,7 @@
 import unittest
 
-from src.distrealms.game.match import Match
-from src.distrealms.game.rules import MatchRules
-from src.distrealms.world.hex import Hex, hexagon
-from src.distrealms.world.model import Terrain, Tile, World
-
-
-def missing_completion(failed=False):
-    world = World(7, 3, {position: Tile(Terrain.GRASS) for position in hexagon(3)},
-                  (Hex(-2, 0), Hex(2, 0)))
-    match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5, capital_slots=1, node_income=1))
-    match.advance(2_500_000_000)
-    match.start_capture(0, Hex(-1, 0))
-    if failed:
-        match.state.nodes[Hex(-1, 0)].owner = 1
-    match.network.loss_percent = 100
-    match.advance(12_000_000_000)
-    return match
+from src.distrealms.world.hex import Hex
+from tests.support import missing_completion
 
 
 class RecoveryTests(unittest.TestCase):

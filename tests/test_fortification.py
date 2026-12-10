@@ -2,8 +2,8 @@ from dataclasses import replace
 import unittest
 from unittest.mock import Mock
 
-from test_concealment import compromised_match
-from test_takeovers import border_match
+from tests.support import compromised_match
+from tests.support import border_match
 from src.distrealms.game.rules import MatchRules
 from src.distrealms.world.hex import Hex
 

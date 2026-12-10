@@ -1,8 +1,8 @@
 import json
 import unittest
 
-from test_concealment import compromised_match
-from test_takeovers import border_match
+from tests.support import compromised_match
+from tests.support import border_match
 from src.distrealms.multiplayer.codec import read_view, view_data
 from src.distrealms.world.hex import Hex
 

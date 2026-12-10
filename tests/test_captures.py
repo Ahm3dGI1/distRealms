@@ -1,5 +1,6 @@
 import unittest
 from fractions import Fraction
+from unittest.mock import patch
 
 from src.distrealms.game.match import Match
 from src.distrealms.game.rules import MatchRules
@@ -127,11 +128,15 @@ class CaptureTests(unittest.TestCase):
     def test_delivered_observation_alone_does_not_release_a_reservation(self):
         match = make_match()
         target = Hex(-1, 0)
-        match.start_capture(0, target)
-        match.advance(4_000_000_000)
-        match.network.pending = [entry for entry in match.network.pending
-                                 if not any(report.completions for report in entry[2].reports)]
-        match.advance(3_000_000_000)
+        transmit = match.network._transmit
+
+        def drop_completion(packet):
+            if not any(report.completions for report in packet.reports):
+                transmit(packet)
+
+        with patch.object(match.network, '_transmit', side_effect=drop_completion):
+            match.start_capture(0, target)
+            match.advance(7_000_000_000)
         self.assertEqual(match.view_for(0).observations[target].owner, 0)
         self.assertEqual(match.reserved_slots(0), 1)
         self.assertFalse(match.view_for(0).operations[0].confirmed)

@@ -1,16 +1,9 @@
 import unittest
 from fractions import Fraction
 
-from test_takeovers import border_match
+from tests.support import border_match, compromised_match
 from src.distrealms.game.network import routes_to_capital
 from src.distrealms.world.hex import Hex
-
-
-def compromised_match():
-    match = border_match(capture_cost=20)
-    match.start_capture(0, Hex(0, 0), disguised=True)
-    match.advance(5_000_000_000)
-    return match
 
 
 class ConcealmentTests(unittest.TestCase):
