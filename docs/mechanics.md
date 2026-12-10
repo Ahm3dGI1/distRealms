@@ -1,6 +1,6 @@
 # Gameplay rules and validation
 
-Current checkpoint: 2026-12-11. The reduced MVP is defined in [mvp.md](mvp.md). These are implemented rules, with provisional costs and timings in `MatchRules`. The main menu is deferred. Normal play starts through `main.py`; two-player play uses `--test-match`, and autonomous spectator matches use `--spectate`.
+Current checkpoint: 2026-12-12. The reduced MVP is defined in [mvp.md](mvp.md). These are implemented rules, with provisional costs and timings in `MatchRules`. The main menu is deferred. Normal play starts through `main.py`; two-player play uses `--test-match`, and autonomous spectator matches use `--spectate`.
 
 Two-player generation now uses an exact geometric separation of `max(6, floor(1.5 * radius))` hexes between capitals. This is 7, 10, and 13 hexes at radii 5, 7, and 9 respectively. Terrain routes may be longer. Placement still varies with the seed and retains connected-land and expansion-space checks. The existing walking-distance rules for 3-4 starting capitals remain unchanged. Seeds can produce different worlds from older versions after this placement change.
 
@@ -15,6 +15,8 @@ Two-player generation now uses an exact geometric separation of `max(6, floor(1.
 | Cross-check | 10 compute | None | Reply takes normal route delay and can be lost; Route-aware request cooldown, at least 8 seconds |
 
 Captures use a neighboring node reported as owned. The launching node must actually remain controlled throughout the operation. A stale claim can therefore lead to paid work that fails. Orders do not provide a free ownership check before starting.
+
+When several reported-owned neighbors are available, the first in coordinate order is selected as the launch source. The player cannot currently choose a different source.
 
 Each capture records the target's expected owner. If that owner changes before completion, the attempt fails without overwriting the newer owner. Losing the launch node also stops the work. Started captures are not refunded. Simultaneous results resolve in operation-ID order.
 
@@ -50,11 +52,17 @@ Fog is a presentation of reported coverage. A reported owned node lights its own
 
 Node markers measure time since receipt from that source, separately from the observation timestamps inside the report. Eight seconds without a receipt raises suspicion once a source has been heard from. Before its first receipt, the budget is at least the estimated transit time plus one generation interval. These estimates use reported ownership, not hidden actual topology. Operation completion and query budgets similarly allow the larger of the normal eight-second budget or estimated transit plus one interval. Timeouts do not prove a crash, capture, or malicious source and do not release reservations. Check status asks the original launch node for its stored result without repeating the capture.
 
+If the original source has no return route, a status check cannot deliver that result. There is currently no abandon or alternate-source recovery action, so the reservation can remain held indefinitely.
+
 Cross-check selects another reported owned node adjacent to the target. The return path must reach the capital without passing through the target. If no such witness and route exist, the command explains that and does not charge. Expanding another connected path can make an investigation possible.
+
+The first eligible witness in coordinate order is selected automatically. A retry does not deliberately choose a different witness, so it can consult the same compromised source again even when another neighbor is available.
 
 An honest witness reports the target's actual controller at the time of inspection. A compromised witness can repeat the concealed allegiance. Its identity is retained, so two messages from the same source do not become independent evidence merely because they took different paths.
 
 Evidence arrives through the same delayed, lossy transport. The card shows its age, witness, and whether it conflicts with routine ownership reports. It does not silently replace those reports or declare the witness infallible. Lost replies remain uncertain; the player can request another check after the cooldown.
+
+Ordinary map claims have different handling: each tile retains one observation, with an equal or newer observation timestamp replacing the previous claim. Conflicting routine sources are not retained as a separate comparison. Routine neighbors repeat a concealed target's advertised allegiance; an honest paid cross-check is the action that can report its actual controller.
 
 Contradictory evidence allows a capture attempt against a node still reported as owned. Reclaim uses the normal cost, launch, defense, and confirmation rules; stale or false evidence can cause a failed attempt. A confirmed reclaim clears older evidence and its pending-request marker. It does not turn old evidence into permanent knowledge of the current state.
 
