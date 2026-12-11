@@ -1,4 +1,5 @@
 from fractions import Fraction
+import random
 
 from ..world.model import World
 from ..world.hex import Hex
@@ -15,6 +16,7 @@ class Match:
         self.rules = rules if rules is not None else MatchRules()
         self.state = MatchState.from_world(world)
         self.clock = SimulationClock()
+        self.capture_random = random.Random(world.seed ^ 0xF047)
         self.network = ReportNetwork(self.state, self.rules.report_interval_ticks,
                                      self.rules.report_hop_ticks, self.rules.report_loss_percent)
         self.operations: dict[int, CaptureOperation] = {}
@@ -85,7 +87,7 @@ class Match:
             verification_cost=self.rules.verification_cost,
             winner=self.state.winner,
             fortification_cost=self.rules.fortification_cost,
-            fortification_ticks=self.rules.fortification_ticks,
+            fortification_failure_percent=self.rules.fortification_failure_percent,
             inspection_cost=self.rules.inspection_cost,
             inspection_timeout_ticks=self.rules.inspection_timeout_ticks,
             inspections=dict(knowledge.inspections),
@@ -166,8 +168,7 @@ class Match:
         operation_id = len(self.operations) + 1
         self.operations[operation_id] = CaptureOperation(
             operation_id, player_id, sources[0], target, self.state.tick,
-            self.state.tick + self.rules.capture_ticks
-            + (self.rules.fortification_ticks if observation.fortified else 0), self.rules.capture_slots,
+            self.state.tick + self.rules.capture_ticks, self.rules.capture_slots,
             expected_owner=expected_owner,
             disguised=disguised,
             return_ticks=self.network.known_transit_ticks(player_id).get(sources[0], self.rules.report_hop_ticks)
@@ -245,13 +246,11 @@ class Match:
                 continue
             elif self.state.nodes[operation.target].owner != operation.expected_owner:
                 outcome = "unavailable"
+            elif (self.state.nodes[operation.target].fortified
+                  and self.capture_random.randrange(100) < self.rules.fortification_failure_percent):
+                outcome = "defended"
             else:
                 node = self.state.nodes[operation.target]
-                defended_until = operation.started_tick + self.rules.capture_ticks
-                if node.fortified:
-                    defended_until += self.rules.fortification_ticks
-                if self.state.tick < defended_until:
-                    continue
                 capacity_owner = node.capacity_owner
                 node.owner = operation.player_id
                 node.disguised_for = operation.expected_owner if operation.disguised else None

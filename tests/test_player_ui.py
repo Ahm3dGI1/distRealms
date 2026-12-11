@@ -199,6 +199,48 @@ class PlayerUITests(unittest.TestCase):
             self.assertIsNotNone(self.viewer.capture_blocker())
             self.assertIsNone(self.viewer.handle_click(self.viewer.capture_button.center))
 
+    def test_fortification_preview_uses_received_defense_without_adding_capture_time(self):
+        from test_takeovers import border_match
+        match = border_match()
+        target = Hex(0, 0)
+        match.fortify(1, target)
+        viewer = PlayerViewer(self.screen, match.state.world, match.view_for(0))
+        viewer.selected = target
+        with patch.object(viewer, 'text') as text:
+            viewer.draw_selection()
+        labels = [call.args[0] for call in text.call_args_list]
+        self.assertIn('4s / 1 task slot', labels)
+        self.assertFalse(any('70%' in label for label in labels))
+        match.advance(2_000_000_000)
+        viewer.view = match.view_for(0)
+        match.state.nodes[target].fortified = False
+        with patch.object(viewer, 'text') as text:
+            viewer.draw_selection()
+        labels = [call.args[0] for call in text.call_args_list]
+        self.assertIn('4s / 1 slot / 70% success', labels)
+        self.assertFalse(any(label.startswith('8s /') for label in labels))
+
+    def test_blocked_capture_has_a_failure_label_after_confirmation(self):
+        from test_takeovers import border_match
+        match = border_match(fortification_failure_percent=100)
+        target = Hex(0, 0)
+        match.fortify(1, target)
+        match.start_capture(0, target)
+        match.advance(4_500_000_000)
+        viewer = PlayerViewer(self.screen, match.state.world, match.view_for(0))
+        viewer.selected = target
+        with patch.object(viewer, 'text') as text:
+            viewer.draw_selection()
+        labels = [call.args[0] for call in text.call_args_list]
+        self.assertIn('Capture failed: fortified', labels)
+        self.assertIsNone(viewer.selected_operation())
+
+    def test_fortify_action_shows_the_defense_chance_before_purchase(self):
+        with patch.object(self.viewer, 'text') as text:
+            self.viewer.draw_selection()
+        labels = [call.args[0] for call in text.call_args_list]
+        self.assertIn('30% block', labels)
+
     def test_report_markers_only_identify_reported_owned_sources(self):
         self.match.advance(2_500_000_000)
         self.viewer.view = self.match.view_for(0)

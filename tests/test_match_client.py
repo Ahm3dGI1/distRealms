@@ -5,6 +5,7 @@ from src.distrealms.game.rules import MatchRules
 from src.distrealms.multiplayer.client import MatchClient
 from src.distrealms.multiplayer.server import LocalHost
 from src.distrealms.world.generation import generate_world
+from src.distrealms.world.hex import Hex
 
 
 class ClientTests(unittest.TestCase):
@@ -67,3 +68,45 @@ class ClientTests(unittest.TestCase):
         self.step(500_000_000)
         self.assertTrue(self.first.view.operations[0].confirmed)
         self.assertEqual(self.first.view.reserved_slots, 0)
+
+    def test_clients_receive_defense_chance_and_a_delayed_blocked_capture_result(self):
+        from test_takeovers import border_match
+        host = LocalHost(border_match(fortification_failure_percent=100))
+        clients = []
+        try:
+            for _ in range(2):
+                clients.append(MatchClient(host.port))
+                host.poll(0)
+            first, second = clients
+
+            def step(elapsed_ns):
+                host.poll(elapsed_ns)
+                first.poll()
+                second.poll()
+
+            step(0)
+            target = Hex(0, 0)
+            self.assertEqual(first.view.fortification_failure_percent, 100)
+            self.assertEqual(second.view.fortification_failure_percent, 100)
+            second.fortify(1, target)
+            step(0)
+            first.start_capture(0, target)
+            step(0)
+            step(4_000_000_000)
+            operation = first.view.operations[-1]
+            self.assertEqual(operation.finishes_tick - operation.started_tick, 40)
+            self.assertIsNone(operation.outcome)
+            self.assertFalse(operation.confirmed)
+            self.assertEqual(first.view.reserved_slots, 1)
+            step(500_000_000)
+            self.assertEqual(first.view.operations[-1].outcome, 'defended')
+            self.assertTrue(first.view.operations[-1].confirmed)
+            self.assertEqual(first.view.reserved_slots, 0)
+            self.assertEqual(second.view.operations, ())
+            self.assertEqual(host.match.state.nodes[target].owner, 1)
+            self.assertTrue(host.match.state.nodes[target].fortified)
+            self.assertIsNone(first.view.winner)
+        finally:
+            for client in clients:
+                client.close()
+            host.close()

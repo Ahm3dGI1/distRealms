@@ -77,7 +77,7 @@ class PlayerView:
     verification_cost: int = 5
     winner: int | None = None
     fortification_cost: int = 30
-    fortification_ticks: int = 40
+    fortification_failure_percent: int = 30
     inspection_cost: int = 10
     inspection_timeout_ticks: int = 80
     inspections: dict[Hex, Inspection] = field(default_factory=dict)

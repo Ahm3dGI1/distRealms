@@ -32,6 +32,7 @@ class PlayerViewTests(unittest.TestCase):
         self.assertEqual(view.compute, 50)
         self.assertEqual(view.income, 2)
         self.assertEqual(view.task_capacity, 2)
+        self.assertEqual(view.fortification_failure_percent, 30)
         self.assertEqual(view.reports, ())
 
     def test_received_frontier_reports_reveal_only_adjacent_nodes(self):

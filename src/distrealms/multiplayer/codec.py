@@ -5,11 +5,11 @@ from ..game.reports import Completion, Inspection, Observation, PlayerView, Rece
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 
-VERSION = 6
+VERSION = 7
 OUTCOMES = ('captured', 'unavailable', 'source_lost', 'defended')
 VIEW_VALUES = ('player_id', 'compute', 'income', 'task_capacity', 'tick', 'reserved_slots',
                'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost',
-               'winner', 'fortification_cost', 'fortification_ticks', 'inspection_cost', 'inspection_timeout_ticks',
+               'winner', 'fortification_cost', 'fortification_failure_percent', 'inspection_cost', 'inspection_timeout_ticks',
                'rejected_reports', 'report_interval_ticks', 'report_hop_ticks')
 
 
@@ -95,6 +95,9 @@ def view_data(view):
 
 def read_view(data):
     values = {name: data[name] for name in VIEW_VALUES}
+    failure = values['fortification_failure_percent']
+    if type(failure) is not int or not 0 <= failure <= 100:
+        raise ValueError('Fortification failure chance must be an integer from 0 to 100.')
     if any(operation['outcome'] is not None and operation['outcome'] not in OUTCOMES
            for operation in data['operations']):
         raise ValueError('Unknown capture outcome.')

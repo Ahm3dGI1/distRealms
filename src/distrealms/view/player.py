@@ -208,19 +208,25 @@ class PlayerViewer(WorldViewer):
         observation = self.observations.get(self.selected)
         if observation is not None and self.capture_owner() == self.view.player_id:
             if observation.fortified:
-                self.text('Fortified', x, y + 110, GREEN, self.small)
+                self.text(f'Fortified / {self.view.fortification_failure_percent}% block chance',
+                          x, y + 110, GREEN, self.small)
             else:
                 cost = self.view.fortification_cost
                 self.button(self.fortify_button, f'Fortify / {cost} compute',
                             enabled=self.play_enabled and self.view.winner is None and self.view.compute >= cost)
+                self.text(f'{self.view.fortification_failure_percent}% block', self.details_rect.right - 80,
+                          y + 149, MUTED, self.small)
         if observation is not None and self.capture_owner() != self.view.player_id:
             blocker = self.capture_blocker()
             name = 'Reclaim' if observation.owner == self.view.player_id else 'Capture'
             self.button(self.capture_button, blocker or f'{name} / {self.view.capture_cost} compute',
                         primary=True, enabled=blocker is None)
-            duration = (self.view.capture_ticks + (self.view.fortification_ticks if observation.fortified else 0)) / TICKS_PER_SECOND
+            duration = self.view.capture_ticks / TICKS_PER_SECOND
             if previous is None:
-                self.text(f'{duration:g}s / {self.view.capture_slots} task slot', x, y + 175, MUTED, self.small)
+                detail = f'{duration:g}s / {self.view.capture_slots} task slot'
+                if observation.fortified:
+                    detail = f'{duration:g}s / {self.view.capture_slots} slot / {100 - self.view.fortification_failure_percent}% success'
+                self.text(detail, x, y + 175, MUTED, self.small)
             if observation.owner is not None and observation.owner != self.view.player_id and observation.capital_for is None:
                 self.button(self.conceal_button, 'Capture concealed', enabled=blocker is None)
         if observation is not None and observation.owner == self.view.player_id:

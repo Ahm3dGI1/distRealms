@@ -27,7 +27,7 @@ class ConcealmentTests(unittest.TestCase):
         self.assertEqual([match.task_capacity(player) for player in (0, 1)], capacity)
 
     def test_concealment_preserves_reported_defenses_and_former_capacity(self):
-        match = border_match()
+        match = border_match(fortification_failure_percent=0)
         match.fortify(1, Hex(0, 0))
         capacity = match.task_capacity(1)
         match.advance(3_000_000_000)

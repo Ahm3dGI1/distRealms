@@ -19,7 +19,7 @@ def border_match(**rules):
 
 class TakeoverTests(unittest.TestCase):
     def test_new_rules_reject_invalid_security_and_defense_values(self):
-        for rules in ({'fortification_cost': 0}, {'fortification_ticks': True}, {'inspection_cost': 0},
+        for rules in ({'fortification_cost': 0}, {'fortification_failure_percent': True}, {'inspection_cost': 0},
                       {'inspection_timeout_ticks': -1}, {'siphon_percent': 100}, {'siphon_percent': 0}):
             with self.subTest(rules=rules), self.assertRaises(ValueError):
                 MatchRules(**rules)
@@ -35,16 +35,18 @@ class TakeoverTests(unittest.TestCase):
         self.assertEqual(match.state.nodes[Hex(1, 0)].owner, 1)
         self.assertIsNone(match.operations[2].completion)
 
-    def test_fortification_buys_time_even_when_built_during_attack(self):
-        match = border_match()
+    def test_fortification_can_stop_an_attack_already_underway(self):
+        match = border_match(fortification_failure_percent=100)
         match.start_capture(0, Hex(0, 0))
+        match.advance(1_000_000_000)
         match.fortify(1, Hex(0, 0))
-        match.advance(4_000_000_000)
+        match.advance(3_000_000_000)
         self.assertEqual(match.state.nodes[Hex(0, 0)].owner, 1)
         self.assertEqual(match.view_for(1).operations, ())
+        self.assertEqual(match.operations[1].completion.outcome, 'defended')
         match.advance(4_000_000_000)
-        self.assertEqual(match.state.nodes[Hex(0, 0)].owner, 0)
-        self.assertFalse(match.state.nodes[Hex(0, 0)].fortified)
+        self.assertEqual(match.state.nodes[Hex(0, 0)].owner, 1)
+        self.assertTrue(match.state.nodes[Hex(0, 0)].fortified)
 
     def test_fortify_rejects_invalid_or_repeat_orders_without_charging(self):
         match = border_match()
