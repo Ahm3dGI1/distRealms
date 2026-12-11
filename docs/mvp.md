@@ -55,4 +55,6 @@ A more expensive direct-inspection action is deferred unless playtesting shows t
 
 Quarantine, quorum voting, consensus, leader election, key-management gameplay, research, broad sabotage, and arbitrary false-report editing are not MVP requirements. Different production-node classes, human-versus-bot play, menus, and internet multiplayer also remain later work.
 
-The current implementation is ready for playtesting this loop. Match pacing, investigation workload, and whether a second discovery action is necessary still need human evaluation.
+The core mechanics are implemented, but this is not yet a finished standalone game. Default solo play is a sandbox with no active opponent; two-window testing and bot spectating exercise the opposed loop.
+
+Playtest acceptance should focus on whether players can understand stale versus missing information, find a workable investigation/recovery path, and gain a useful advantage from concealment. Match pacing, investigation workload, and whether a second discovery action is necessary still need human evaluation. A scripted demonstration explains the mechanics but does not establish those outcomes.
