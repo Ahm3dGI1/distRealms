@@ -31,6 +31,27 @@ class ProtocolTests(unittest.TestCase):
                 self.assertEqual(restored, view)
             self.assertEqual(view_data(self.match.view_for(1))['operations'], [])
 
+    def test_capture_outcomes_are_validated_in_snapshots(self):
+        target = next(p for p, o in self.match.view_for(0).observations.items() if o.owner is None)
+        self.match.start_capture(0, target)
+        self.match.advance(4_500_000_000)
+        data = view_data(self.match.view_for(0))
+        data['operations'][0]['outcome'] = 'defended'
+        result = next(report for report in data['reports'] if report['completions'])
+        result['completions'][0][-1] = 'defended'
+        restored = read_view(data)
+        self.assertEqual(restored.operations[0].outcome, 'defended')
+        self.assertTrue(any(c.outcome == 'defended' for r in restored.reports for c in r.report.completions))
+        data = view_data(self.match.view_for(0))
+        data['operations'][0]['outcome'] = 'mystery'
+        with self.assertRaises(ValueError):
+            read_view(data)
+        data = view_data(self.match.view_for(0))
+        result = next(report for report in data['reports'] if report['completions'])
+        result['completions'][0][-1] = 'mystery'
+        with self.assertRaises(ValueError):
+            read_view(data)
+
     def test_repeated_command_is_charged_once_and_player_binding_cannot_be_overridden(self):
         session = CommandSession(0)
         target = next(p for p, o in self.match.view_for(0).observations.items() if o.owner is None)

@@ -6,6 +6,7 @@ from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 
 VERSION = 6
+OUTCOMES = ('captured', 'unavailable', 'source_lost', 'defended')
 VIEW_VALUES = ('player_id', 'compute', 'income', 'task_capacity', 'tick', 'reserved_slots',
                'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost',
                'winner', 'fortification_cost', 'fortification_ticks', 'inspection_cost', 'inspection_timeout_ticks',
@@ -59,13 +60,17 @@ def report_data(received):
 
 
 def read_report(data):
+    completions = []
+    for operation_id, q, r, outcome in data['completions']:
+        if outcome not in OUTCOMES:
+            raise ValueError('Unknown capture outcome.')
+        completions.append(Completion(operation_id, Hex(q, r), outcome))
     report = Report(
         id=data['id'],
         player_id=data['player_id'],
         route=tuple(Hex(*position) for position in data['route']),
         observations=read_observations(data['observations']),
-        completions=tuple(Completion(operation_id, Hex(q, r), outcome)
-                          for operation_id, q, r, outcome in data['completions']),
+        completions=tuple(completions),
         inspections=tuple(read_inspection(inspection) for inspection in data['inspections']),
         signature=data['signature'],
     )
@@ -90,6 +95,9 @@ def view_data(view):
 
 def read_view(data):
     values = {name: data[name] for name in VIEW_VALUES}
+    if any(operation['outcome'] is not None and operation['outcome'] not in OUTCOMES
+           for operation in data['operations']):
+        raise ValueError('Unknown capture outcome.')
     values['capital'] = Hex(*data['capital'])
     values['observations'] = dict(read_observations(data['observations']))
     for name in ('last_received', 'source_expected_since', 'inspection_started', 'source_transit_ticks', 'inspection_deadlines'):

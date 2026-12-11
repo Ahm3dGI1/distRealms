@@ -200,10 +200,11 @@ class PlayerViewer(WorldViewer):
                          if operation.target == self.selected and operation.confirmed), None)
         if previous is not None:
             outcome = {'captured': 'Capture confirmed', 'unavailable': 'Capture failed: target claimed',
-                       'source_lost': 'Capture stopped: source lost'}[previous.outcome]
+                       'source_lost': 'Capture stopped: source lost',
+                       'defended': 'Capture failed: fortified'}[previous.outcome]
             if previous.disguised and previous.outcome == 'captured':
                 outcome = 'Concealed capture confirmed'
-            self.text(outcome, x, y + 175, GREEN, self.small)
+            self.text(outcome, x, y + 175, GREEN if previous.outcome == 'captured' else GOLD, self.small)
         observation = self.observations.get(self.selected)
         if observation is not None and self.capture_owner() == self.view.player_id:
             if observation.fortified:
