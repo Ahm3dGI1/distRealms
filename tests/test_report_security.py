@@ -13,10 +13,11 @@ class ReportSecurityTests(unittest.TestCase):
     def test_tampering_with_signed_observations_is_rejected_before_receipt(self):
         network = make_network()
         advance(network, 10)
-        due, identity, report = heapq.heappop(network.pending)
+        due, identity, packet = heapq.heappop(network.pending)
+        report = packet.reports[0]
         observation = Observation(1, report.route[0], 10)
         tampered = replace(report, observations=((Hex(1, 0), observation),))
-        heapq.heappush(network.pending, (due, identity, tampered))
+        heapq.heappush(network.pending, (due, identity, replace(packet, reports=(tampered,))))
         advance(network, 5)
         self.assertEqual(network.invalid_reports[0], 1)
         self.assertEqual(network.knowledge[0].observations[Hex(1, 0)].owner, 0)

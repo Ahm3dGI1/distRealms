@@ -1,4 +1,5 @@
 from collections import deque
+from dataclasses import dataclass
 import heapq
 import random
 
@@ -6,6 +7,14 @@ from ..world.hex import Hex
 from .reports import Completion, Inspection, Observation, PlayerKnowledge, Report
 from .state import MatchState
 from .security import ReportSecurity
+
+
+@dataclass(frozen=True)
+class Transmission:
+    player_id: int
+    sender: Hex
+    receiver: Hex
+    reports: tuple[Report, ...]
 
 
 def routes_to_capital(state: MatchState, player_id: int, exclude: Hex | None = None) -> dict[Hex, tuple[Hex, ...]]:
@@ -36,7 +45,9 @@ class ReportNetwork:
         self.loss_percent = loss_percent
         self.random = random.Random(state.world.seed ^ 0x10A5)
         self.knowledge = {player: PlayerKnowledge() for player in state.players}
-        self.pending: list[tuple[int, int, Report]] = []
+        self.pending: list[tuple[int, int, Transmission]] = []
+        self.outgoing = {}
+        self.transmission_sequence = 0
         self.sequence = 0
         self.security = ReportSecurity(state.nodes)
         self.invalid_reports = {player: 0 for player in state.players}
@@ -47,28 +58,52 @@ class ReportNetwork:
     def update(self):
         tick = self.state.tick
         while self.pending and self.pending[0][0] <= tick:
-            _, _, report = heapq.heappop(self.pending)
-            if report.player_id not in self.knowledge:
+            _, _, packet = heapq.heappop(self.pending)
+            if not all(self.state.nodes[p].connected_for(packet.player_id)
+                       for p in (packet.sender, packet.receiver)):
                 continue
-            authentication = self.security.accept(report)
-            if authentication == 'invalid':
-                self.invalid_reports[report.player_id] += 1
-            if authentication != 'accepted':
-                continue
-            if all((node := self.state.nodes.get(position)) is not None and node.connected_for(report.player_id)
-                   for position in report.route):
-                self.knowledge[report.player_id].receive(report, tick)
-        if tick % self.interval_ticks:
+            capital = self.state.world.capitals[packet.player_id]
+            for report in packet.reports:
+                if packet.receiver == capital:
+                    self._deliver(report, tick)
+                else:
+                    self._queue_at(report, packet.receiver)
+        if tick % self.interval_ticks == 0:
+            for player in self.state.players:
+                for observer, route in routes_to_capital(self.state, player).items():
+                    self._enqueue(player, observer, route)
+        self._flush()
+
+    def _deliver(self, report, tick):
+        authentication = self.security.accept(report)
+        if authentication == 'invalid':
+            self.invalid_reports[report.player_id] += 1
+        if authentication == 'accepted':
+            self.knowledge[report.player_id].receive(report, tick)
+
+    def _queue_at(self, report, position):
+        index = report.route.index(position)
+        receiver = report.route[index + 1] if index + 1 < len(report.route) else position
+        key = report.player_id, position, receiver
+        self.outgoing.setdefault(key, []).append(report)
+
+    def _flush(self):
+        outgoing, self.outgoing = self.outgoing, {}
+        for (player, sender, receiver), reports in outgoing.items():
+            self._transmit(Transmission(player, sender, receiver, tuple(reports)))
+
+    def _transmit(self, packet):
+        if self.random.randrange(100) < self.loss_percent:
             return
-        for player in self.state.players:
-            for observer, route in routes_to_capital(self.state, player).items():
-                self._enqueue(player, observer, route)
+        self.transmission_sequence += 1
+        heapq.heappush(self.pending, (self.state.tick + self.hop_ticks, self.transmission_sequence, packet))
 
     def send_completion(self, player: int, observer: Hex, completion: Completion) -> bool:
         route = routes_to_capital(self.state, player).get(observer)
         if route is None:
             return False
         self._enqueue(player, observer, route, (completion,))
+        self._flush()
         return True
 
     def inspection_route(self, player: int, target: Hex):
@@ -84,6 +119,7 @@ class ReportNetwork:
         owner = node.owner if self.state.nodes[observer].owner == player else node.reported_owner(player)
         inspection = Inspection(self.sequence + 1, target, observer, owner, self.state.tick)
         self._enqueue(player, observer, route, inspections=(inspection,))
+        self._flush()
 
     def _enqueue(self, player, observer, route, completions=(), inspections=()):
         tick = self.state.tick
@@ -93,9 +129,6 @@ class ReportNetwork:
             if (node := self.state.nodes.get(position)) is not None
         )
         self.sequence += 1
-        if self.random.randrange(100) < self.loss_percent:
-            return
         report = Report(self.sequence, player, route, observations, completions, inspections)
         report = self.security.sign(report)
-        delay = self.hop_ticks * max(1, len(route) - 1)
-        heapq.heappush(self.pending, (tick + delay, report.id, report))
+        self._queue_at(report, observer)

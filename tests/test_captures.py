@@ -110,7 +110,8 @@ class CaptureTests(unittest.TestCase):
         target = Hex(-1, 0)
         match.start_capture(0, target)
         match.advance(4_000_000_000)
-        match.network.pending = [entry for entry in match.network.pending if not entry[2].completions]
+        match.network.pending = [entry for entry in match.network.pending
+                                 if not any(report.completions for report in entry[2].reports)]
         match.advance(3_000_000_000)
         self.assertEqual(match.view_for(0).observations[target].owner, 0)
         self.assertEqual(match.reserved_slots(0), 1)
