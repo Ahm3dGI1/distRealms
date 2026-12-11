@@ -14,11 +14,77 @@ from .multiplayer.server import LocalHost
 from .view.player import PlayerViewer
 from .view.viewer import WorldViewer
 from .view.spectator import SpectatorViewer
+from .view.menu import MenuView
 from .world.generation import GenerationError, generate_world
 
 
 def main():
     parser, args = arguments()
+    menu_error = ''
+    while True:
+        from_menu = args.menu
+        if from_menu and not show_menu(args, menu_error):
+            return
+        try:
+            result = run_game(args)
+        except (GenerationError, OSError, RuntimeError) as error:
+            if not from_menu:
+                parser.error(str(error))
+            menu_error = str(error)
+            args.menu = True
+            continue
+        if result != 'menu' and not (from_menu and args.test_match):
+            return
+        args.menu = True
+        menu_error = ''
+
+
+def show_menu(args, error=''):
+    if args.screenshot:
+        os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
+        os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
+    pygame.display.init()
+    pygame.font.init()
+    desktop = pygame.display.get_desktop_sizes()[0]
+    size = (min(1280, max(800, desktop[0] - 96)), min(800, max(600, desktop[1] - 128)))
+    screen = pygame.display.set_mode(size, pygame.RESIZABLE)
+    pygame.display.set_caption('DistRealms')
+    menu = MenuView(screen, args)
+    menu.error = error
+    clock = pygame.time.Clock()
+    pygame.key.start_text_input()
+    try:
+        while True:
+            for event in pygame.event.get():
+                if event.type == pygame.VIDEORESIZE:
+                    menu.screen = pygame.display.set_mode((max(800, event.w), max(600, event.h)), pygame.RESIZABLE)
+                    menu.layout()
+                action = menu.handle_event(event)
+                if action == 'quit':
+                    return False
+                if action == 'start':
+                    args.seed, args.radius, args.message_loss = menu.seed, menu.radius, menu.message_loss
+                    for name in ('sandbox', 'test_match', 'spectate', 'preview'):
+                        setattr(args, name, menu.selected_mode == name)
+                    args.host = args.join = args.menu = False
+                    args.players = 2
+                    if not args.spectate:
+                        args.speed, args.perspective = 1, 'world'
+                    return True
+            menu.draw(time.monotonic())
+            pygame.display.flip()
+            if args.screenshot:
+                pygame.image.save(menu.screen, str(args.screenshot))
+                return False
+            clock.tick(60)
+    except KeyboardInterrupt:
+        return False
+    finally:
+        pygame.key.stop_text_input()
+        pygame.quit()
+
+
+def run_game(args):
     remote = None
     rules = MatchRules(report_loss_percent=args.message_loss)
     try:
@@ -44,10 +110,10 @@ def main():
         if remote is not None:
             remote.close()
         return
-    except (GenerationError, OSError, RuntimeError) as error:
+    except (GenerationError, OSError, RuntimeError):
         if remote is not None:
             remote.close()
-        parser.error(str(error))
+        raise
     if args.screenshot:
         os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
         os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
@@ -124,7 +190,7 @@ def main():
                     if args.spectate and viewer.handle_key(event.key):
                         pass
                     elif event.key == pygame.K_ESCAPE:
-                        running = False
+                        return None if remote is not None else 'menu'
                     elif event.key == pygame.K_r:
                         regenerate()
                     elif event.key == pygame.K_f:

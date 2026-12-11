@@ -23,3 +23,15 @@ class SpectatorCLITests(unittest.TestCase):
             _, args = arguments(options)
             self.assertFalse(args.spectate)
             self.assertEqual(args.speed, 1)
+
+    def test_default_launch_opens_menu_and_explicit_modes_bypass_it(self):
+        _, args = arguments(['--seed', '42', '--radius', '5'])
+        self.assertTrue(args.menu)
+        for mode in ('--sandbox', '--preview', '--spectate', '--test-match', '--host', '--join'):
+            with self.subTest(mode=mode):
+                _, args = arguments([mode])
+                self.assertFalse(args.menu)
+        _, args = arguments(['--screenshot', 'world.png'])
+        self.assertFalse(args.menu)
+        _, args = arguments(['--menu', '--screenshot', 'menu.png'])
+        self.assertTrue(args.menu)
