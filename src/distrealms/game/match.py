@@ -5,7 +5,7 @@ from ..world.hex import Hex
 from .clock import SimulationClock, TICKS_PER_SECOND
 from .network import ReportNetwork
 from .operations import CaptureOperation, OperationView
-from .reports import Completion, PlayerView
+from .reports import Completion, PlayerView, ReportingView
 from .rules import MatchRules
 from .state import MatchState
 
@@ -20,6 +20,7 @@ class Match:
         self.operations: dict[int, CaptureOperation] = {}
         self.inspection_started = {player: {} for player in self.state.players}
         self.inspection_deadlines = {player: {} for player in self.state.players}
+        self.reporting_controls = {player: {} for player in self.state.players}
         for player in self.state.players.values():
             player.compute = self.rules.starting_compute
 
@@ -94,7 +95,26 @@ class Match:
             report_hop_ticks=self.rules.report_hop_ticks,
             source_transit_ticks=self.network.known_transit_ticks(player_id),
             inspection_deadlines=dict(self.inspection_deadlines[player_id]),
+            reporting={position: self._reporting_view(player_id, position, control)
+                       for position, control in self.reporting_controls[player_id].items()
+                       if position in knowledge.observations and knowledge.observations[position].owner == player_id},
         )
+
+    def _reporting_view(self, player, source, control):
+        observations = self.network.knowledge[player].observations
+        claims = [(source, control.former_owner)]
+        for position in source.neighbors():
+            observation = observations.get(position)
+            if observation is None:
+                continue
+            claim = observation.owner
+            neighbor = self.reporting_controls[player].get(position)
+            if control.mode == 'hide_expansion' and claim == player:
+                claim = None
+            elif neighbor is not None and claim == player:
+                claim = neighbor.former_owner
+            claims.append((position, claim))
+        return ReportingView(control.former_owner, control.mode, tuple(claims))
 
     def _operation_view(self, operation: CaptureOperation) -> OperationView:
         verification_deadline = operation.verification_deadline_tick
@@ -162,6 +182,26 @@ class Match:
     def conceal(self, player_id: int, target: Hex) -> int:
         return self.start_capture(player_id, target, disguised=True)
 
+    def set_reporting(self, player_id: int, target: Hex, mode: str):
+        self._require_running()
+        if mode not in ('cover', 'hide_expansion'):
+            raise ValueError('Choose maintain cover or hide expansion.')
+        knowledge = self.network.knowledge.get(player_id)
+        control = self.reporting_controls.get(player_id, {}).get(target)
+        if (knowledge is None or control is None or target not in knowledge.observations
+                or knowledge.observations[target].owner != player_id):
+            raise ValueError('Choose one of your confirmed concealed footholds.')
+        self.reporting_controls[player_id][target] = ReportingView(control.former_owner, mode)
+        node = self.state.nodes[target]
+        if node.owner == player_id and node.disguised_for == control.former_owner:
+            node.reporting_mode = mode
+
+    def maintain_cover(self, player_id: int, target: Hex):
+        self.set_reporting(player_id, target, 'cover')
+
+    def hide_expansion(self, player_id: int, target: Hex):
+        self.set_reporting(player_id, target, 'hide_expansion')
+
     def cross_check(self, player_id: int, target: Hex):
         self._require_running()
         self.task_capacity(player_id)
@@ -214,6 +254,7 @@ class Match:
                     continue
                 node.owner = operation.player_id
                 node.disguised_for = operation.expected_owner if operation.disguised else None
+                node.reporting_mode = 'cover'
                 if not operation.disguised:
                     node.fortified = False
                 outcome = "captured"
@@ -252,6 +293,11 @@ class Match:
             received = self.network.knowledge[operation.player_id].completions.get(operation.id)
             if received is not None and received == operation.completion:
                 operation.confirmed = True
+                if received.outcome == 'captured':
+                    if operation.disguised:
+                        self.reporting_controls[operation.player_id][operation.target] = ReportingView(operation.expected_owner)
+                    else:
+                        self.reporting_controls[operation.player_id].pop(operation.target, None)
                 knowledge = self.network.knowledge[operation.player_id]
                 inspection = knowledge.inspections.get(operation.target)
                 if (received.outcome == 'captured' and inspection is not None

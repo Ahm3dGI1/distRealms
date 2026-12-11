@@ -1,11 +1,11 @@
 from dataclasses import asdict
 
 from ..game.operations import OperationView
-from ..game.reports import Completion, Inspection, Observation, PlayerView, ReceivedReport, Report
+from ..game.reports import Completion, Inspection, Observation, PlayerView, ReceivedReport, Report, ReportingView
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 
-VERSION = 5
+VERSION = 6
 VIEW_VALUES = ('player_id', 'compute', 'income', 'task_capacity', 'tick', 'reserved_slots',
                'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost',
                'winner', 'fortification_cost', 'fortification_ticks', 'inspection_cost', 'inspection_timeout_ticks',
@@ -82,6 +82,9 @@ def view_data(view):
                           for operation in view.operations]
     data['reports'] = [report_data(received) for received in view.reports]
     data['inspections'] = [inspection_data(inspection) for inspection in view.inspections.values()]
+    data['reporting'] = [[p.q, p.r, control.former_owner, control.mode,
+                          [[target.q, target.r, owner] for target, owner in control.claims]]
+                         for p, control in view.reporting.items()]
     return data
 
 
@@ -96,4 +99,6 @@ def read_view(data):
     values['reports'] = tuple(read_report(report) for report in data['reports'])
     inspections = (read_inspection(inspection) for inspection in data['inspections'])
     values['inspections'] = {inspection.target: inspection for inspection in inspections}
+    values['reporting'] = {Hex(q, r): ReportingView(former, mode, tuple((Hex(tq, tr), owner) for tq, tr, owner in claims))
+                           for q, r, former, mode, claims in data['reporting']}
     return PlayerView(**values)

@@ -131,7 +131,7 @@ class ReportNetwork:
     def send_inspection(self, player: int, target: Hex, route):
         observer = route[0]
         node = self.state.nodes[target]
-        owner = node.owner if self.state.nodes[observer].owner == player else node.reported_owner(player)
+        owner = node.owner if self.state.nodes[observer].owner == player else self._observation(player, observer, target).owner
         inspection = Inspection(self.sequence + 1, target, observer, owner, self.state.tick)
         self._enqueue(player, observer, route, inspections=(inspection,))
         self._flush()
@@ -139,11 +139,19 @@ class ReportNetwork:
     def _enqueue(self, player, observer, route, completions=(), inspections=()):
         tick = self.state.tick
         observations = () if inspections else tuple(
-            (position, Observation(node.reported_owner(player), observer, tick, node.capital_for, node.fortified))
+            (position, self._observation(player, observer, position))
             for position in (observer, *observer.neighbors())
-            if (node := self.state.nodes.get(position)) is not None
+            if position in self.state.nodes
         )
         self.sequence += 1
         report = Report(self.sequence, player, route, observations, completions, inspections)
         report = self.security.sign(report)
         self._queue_at(report, observer)
+
+    def _observation(self, player, observer, position):
+        source, node = self.state.nodes[observer], self.state.nodes[position]
+        hiding = (source.disguised_for == player and source.reporting_mode == 'hide_expansion'
+                  and position != observer and node.owner == source.owner)
+        if hiding:
+            return Observation(None, observer, self.state.tick)
+        return Observation(node.reported_owner(player), observer, self.state.tick, node.capital_for, node.fortified)

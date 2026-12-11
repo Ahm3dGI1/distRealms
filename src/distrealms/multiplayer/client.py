@@ -103,5 +103,11 @@ class MatchClient:
     def cross_check(self, player_id, target):
         self._send(player_id, 'cross_check', target=[target.q, target.r])
 
+    def maintain_cover(self, player_id, target):
+        self._send(player_id, 'maintain_cover', target=[target.q, target.r])
+
+    def hide_expansion(self, player_id, target):
+        self._send(player_id, 'hide_expansion', target=[target.q, target.r])
+
     def close(self):
         self.channel.close()

@@ -50,6 +50,13 @@ class ReceivedReport:
 
 
 @dataclass(frozen=True)
+class ReportingView:
+    former_owner: int
+    mode: str = 'cover'
+    claims: tuple[tuple[Hex, int | None], ...] = ()
+
+
+@dataclass(frozen=True)
 class PlayerView:
     player_id: int
     capital: Hex
@@ -80,6 +87,7 @@ class PlayerView:
     report_hop_ticks: int = 20
     source_transit_ticks: dict[Hex, int] = field(default_factory=dict)
     inspection_deadlines: dict[Hex, int] = field(default_factory=dict)
+    reporting: dict[Hex, ReportingView] = field(default_factory=dict)
 
     def source_overdue(self, position: Hex) -> bool:
         since = self.last_received.get(position, self.source_expected_since.get(position))

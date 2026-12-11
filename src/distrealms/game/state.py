@@ -18,6 +18,7 @@ class NodeState:
     capital_for: int | None = None
     fortified: bool = False
     disguised_for: int | None = None
+    reporting_mode: str = 'cover'
 
     def connected_for(self, player_id: int) -> bool:
         return self.owner == player_id or self.disguised_for == player_id
