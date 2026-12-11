@@ -1,6 +1,6 @@
 import unittest
 
-from test_takeovers import border_match
+from tests.support import border_match
 from src.distrealms.multiplayer.client import MatchClient
 from src.distrealms.multiplayer.server import LocalHost
 from src.distrealms.world.hex import Hex

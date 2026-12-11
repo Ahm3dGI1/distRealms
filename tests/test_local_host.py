@@ -12,16 +12,11 @@ from src.distrealms.world.generation import generate_world
 class LocalHostTests(unittest.TestCase):
     def setUp(self):
         self.host = LocalHost(Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5)))
-        self.channels = []
-
-    def tearDown(self):
-        for channel in self.channels:
-            channel.close()
-        self.host.close()
+        self.addCleanup(self.host.close)
 
     def connect(self):
         channel = Channel(socket.create_connection(('127.0.0.1', self.host.port), timeout=2))
-        self.channels.append(channel)
+        self.addCleanup(channel.close)
         self.host.poll(0)
         return channel
 
@@ -43,12 +38,16 @@ class LocalHostTests(unittest.TestCase):
 
     def test_command_changes_the_single_host_match_and_duplicate_costs_once(self):
         first, second = self.connect(), self.connect()
-        first.receive(); second.receive()
+        first.receive()
+        second.receive()
         self.host.poll(2_500_000_000)
-        first.receive(); second.receive()
+        first.receive()
+        second.receive()
         target = next(p for p, o in self.host.match.view_for(0).observations.items() if o.owner is None)
         command = {'id': 1, 'action': 'capture', 'target': [target.q, target.r]}
-        first.queue(command); first.queue(command); first.flush()
+        first.queue(command)
+        first.queue(command)
+        first.flush()
         self.host.poll(0)
         self.assertEqual(self.host.match.state.players[0].compute, 55 - self.host.match.rules.capture_cost)
         self.assertEqual(self.host.match.state.players[1].compute, 55)
@@ -59,7 +58,8 @@ class LocalHostTests(unittest.TestCase):
 
     def test_disconnect_stops_the_match_and_rejects_a_third_player(self):
         first, second = self.connect(), self.connect()
-        first.receive(); second.receive()
+        first.receive()
+        second.receive()
         third = self.connect()
         self.assertEqual(third.receive()[0]['type'], 'error')
         first.close()

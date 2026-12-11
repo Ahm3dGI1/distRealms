@@ -7,12 +7,62 @@ os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
 import pygame
 
 from src.distrealms import app
+from src.distrealms.cli import arguments
 from src.distrealms.game.match import Match
 from src.distrealms.game.solo import SoloMatch
+from src.distrealms.view.menu import MODES
 from src.distrealms.world.generation import generate_world
 
 
 class AppExitTests(unittest.TestCase):
+    def test_menu_settings_reach_the_launched_match(self):
+        games = []
+
+        def create_game(world, rules):
+            game = SoloMatch(world, rules)
+            games.append(game)
+            return game
+
+        def key(value):
+            return pygame.event.Event(pygame.KEYDOWN, key=value)
+
+        settings = [key(pygame.K_TAB)] * len(MODES)
+        settings += [key(pygame.K_DELETE), pygame.event.Event(pygame.TEXTINPUT, text='105'), key(pygame.K_TAB)]
+        settings += [key(pygame.K_LEFT)] * 4
+        settings += [key(pygame.K_TAB), key(pygame.K_RIGHT), key(pygame.K_RETURN)]
+        events = [settings, [key(pygame.K_ESCAPE)], [pygame.event.Event(pygame.QUIT)]]
+        with patch('sys.argv', ['main.py']), \
+                patch('pygame.event.get', side_effect=events), \
+                patch('src.distrealms.app.SoloMatch', side_effect=create_game):
+            app.main()
+        self.assertEqual(len(games), 1)
+        self.assertEqual(games[0].state.world.seed, 105)
+        self.assertEqual(games[0].state.world.radius, 5)
+        self.assertEqual(games[0].rules.report_loss_percent, 15)
+
+    def test_viewer_initialization_failure_closes_the_connected_client_and_display(self):
+        world = generate_world(42, 5)
+        remote = Mock(world=world, view=Match(world).view_for(0))
+        remote.view_for.return_value = remote.view
+        _, args = arguments(['--join'])
+        with patch('src.distrealms.app.MatchClient', return_value=remote), \
+                patch('src.distrealms.app.PlayerViewer', side_effect=RuntimeError('Could not load artwork.')), \
+                patch('pygame.quit', wraps=pygame.quit) as quit_game:
+            with self.assertRaisesRegex(RuntimeError, 'Could not load artwork'):
+                app.run_game(args)
+        remote.close.assert_called_once()
+        quit_game.assert_called_once()
+        self.assertFalse(pygame.display.get_init())
+
+    def test_menu_initialization_failure_closes_the_display(self):
+        _, args = arguments([])
+        with patch('src.distrealms.app.MenuView', side_effect=RuntimeError('Could not create menu.')), \
+                patch('pygame.quit', wraps=pygame.quit) as quit_game:
+            with self.assertRaisesRegex(RuntimeError, 'Could not create menu'):
+                app.show_menu(args)
+        quit_game.assert_called_once()
+        self.assertFalse(pygame.display.get_init())
+
     def test_ctrl_c_exits_spectator_without_a_traceback_and_closes_pygame(self):
         with patch('sys.argv', ['main.py', '--spectate', '--seed', '42', '--radius', '5']), \
                 patch('pygame.event.get', side_effect=KeyboardInterrupt), \

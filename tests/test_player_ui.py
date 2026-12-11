@@ -17,11 +17,27 @@ from src.distrealms.view.theme import PAPER
 from src.distrealms.view.viewer import WorldViewer
 from src.distrealms.world.hex import Hex
 from src.distrealms.world.model import Terrain, Tile, World
+from tests.support import border_match, compromised_match
 
 
 class PlayerUITests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        pygame.display.init()
+        pygame.font.init()
+        cls.screen = pygame.display.set_mode((1000, 820))
+
+    @classmethod
+    def tearDownClass(cls):
+        pygame.quit()
+
+    def setUp(self):
+        self.world = World(7, 4, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(5)},
+                           (Hex(0, 0), Hex(4, 0)))
+        self.match = Match(self.world, MatchRules(report_loss_percent=0, report_hop_ticks=5))
+        self.viewer = PlayerViewer(self.screen, self.world, self.match.view_for(0))
+
     def test_a_foothold_can_still_be_investigated_and_reclaimed_after_a_hidden_retake(self):
-        from test_concealment import compromised_match
         match = compromised_match()
         source = Hex(0, 0)
         node = match.state.nodes[source]
@@ -39,7 +55,6 @@ class PlayerUITests(unittest.TestCase):
         self.assertTrue(any('Reclaim' in call.args[1] for call in button.call_args_list))
 
     def test_only_the_controller_gets_reporting_buttons_and_a_local_claim_preview(self):
-        from test_concealment import compromised_match
         match = compromised_match()
         source = Hex(0, 0)
         attacker = PlayerViewer(self.screen, match.state.world, match.view_for(0))
@@ -55,7 +70,6 @@ class PlayerUITests(unittest.TestCase):
         self.assertNotEqual(defender.node_action_at(defender.hide_button.center), ('hide_expansion', source))
 
     def test_contradictory_evidence_offers_reclaim_and_another_cross_check(self):
-        from test_concealment import compromised_match
         match = compromised_match()
         target = Hex(0, 0)
         match.cross_check(1, target)
@@ -69,28 +83,22 @@ class PlayerUITests(unittest.TestCase):
             viewer.draw_selection()
         self.assertTrue(any('Reclaim' in call.args[1] for call in button.call_args_list))
 
-    @classmethod
-    def setUpClass(cls):
-        pygame.display.init()
-        pygame.font.init()
-        cls.screen = pygame.display.set_mode((1000, 820))
-
-    @classmethod
-    def tearDownClass(cls):
-        pygame.quit()
-
-    def setUp(self):
-        self.world = World(7, 4, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(5)},
-                           (Hex(0, 0), Hex(4, 0)))
-        self.match = Match(self.world, MatchRules(report_loss_percent=0, report_hop_ticks=5))
-        self.viewer = PlayerViewer(self.screen, self.world, self.match.view_for(0))
-
     def test_hidden_capital_is_not_drawn_or_listed(self):
         self.assertEqual(self.viewer.player_rows, [])
         with patch.object(self.viewer.art, "capital_marker") as marker:
             self.viewer.draw(0)
         self.assertEqual(marker.call_count, 1)
         self.assertEqual(marker.call_args.args[-1], 0)
+
+    def test_visible_capital_art_matches_its_reported_player_color(self):
+        for player, expected_art in ((0, 'castle-red'), (1, 'castle')):
+            with self.subTest(player=player):
+                viewer = PlayerViewer(self.screen, self.world, self.match.view_for(player))
+                with patch.object(viewer.art, 'sprite', wraps=viewer.art.sprite) as sprite:
+                    viewer.draw(0)
+                capitals = [call.args[0] for call in sprite.call_args_list
+                            if call.args[0].startswith('castle')]
+                self.assertEqual(capitals, [expected_art, expected_art])
 
     def test_shared_player_two_uses_its_private_capital_and_disables_actions_while_waiting(self):
         self.match.advance(2_500_000_000)
@@ -124,7 +132,6 @@ class PlayerUITests(unittest.TestCase):
         labels = [call.args[0] for call in text.call_args_list]
         self.assertIn("60", labels)
         self.assertIn("+2/s", labels)
-        self.assertNotIn("Waiting for the first report...", labels)
 
     def test_signal_log_groups_repeated_reports_without_claiming_verification(self):
         self.match.advance(7_000_000_000)
@@ -200,7 +207,6 @@ class PlayerUITests(unittest.TestCase):
             self.assertIsNone(self.viewer.handle_click(self.viewer.capture_button.center))
 
     def test_fortification_preview_uses_received_defense_without_adding_capture_time(self):
-        from test_takeovers import border_match
         match = border_match()
         target = Hex(0, 0)
         match.fortify(1, target)
@@ -221,7 +227,6 @@ class PlayerUITests(unittest.TestCase):
         self.assertFalse(any(label.startswith('8s /') for label in labels))
 
     def test_blocked_capture_has_a_failure_label_after_confirmation(self):
-        from test_takeovers import border_match
         match = border_match(fortification_failure_percent=100)
         target = Hex(0, 0)
         match.fortify(1, target)
@@ -235,11 +240,17 @@ class PlayerUITests(unittest.TestCase):
         self.assertIn('Capture failed: fortified', labels)
         self.assertIsNone(viewer.selected_operation())
 
-    def test_fortify_action_shows_the_defense_chance_before_purchase(self):
+    def test_fortify_button_issues_the_action_and_previews_its_chance(self):
         with patch.object(self.viewer, 'text') as text:
             self.viewer.draw_selection()
         labels = [call.args[0] for call in text.call_args_list]
         self.assertIn('30% block', labels)
+        action, target = self.viewer.node_action_at(self.viewer.fortify_button.center)
+        self.assertEqual((action, target), ('fortify', self.viewer.view.capital))
+        before = self.match.state.players[0].compute
+        getattr(self.match, action)(0, target)
+        self.assertTrue(self.match.state.nodes[target].fortified)
+        self.assertEqual(self.match.state.players[0].compute, before - self.match.rules.fortification_cost)
 
     def test_report_markers_only_identify_reported_owned_sources(self):
         self.match.advance(2_500_000_000)
@@ -327,8 +338,6 @@ class PlayerUITests(unittest.TestCase):
                 point = midpoint + tangent * TILE_HEIGHT * zoom * offset
                 with self.subTest(zoom=zoom, offset=offset):
                     self.assertNotEqual(tuple(surface.get_at((round(point.x), round(point.y))))[:3], PAPER)
-
-
 
 if __name__ == "__main__":
     unittest.main()

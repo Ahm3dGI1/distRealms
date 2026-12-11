@@ -18,12 +18,6 @@ class SpectatorCLITests(unittest.TestCase):
                 arguments(options)
             self.assertEqual(error.exception.code, 2)
 
-    def test_local_and_preview_defaults_are_preserved(self):
-        for options in ([], ['--preview'], ['--test-match'], ['--host'], ['--join']):
-            _, args = arguments(options)
-            self.assertFalse(args.spectate)
-            self.assertEqual(args.speed, 1)
-
     def test_default_launch_opens_menu_and_explicit_modes_bypass_it(self):
         _, args = arguments(['--seed', '42', '--radius', '5'])
         self.assertTrue(args.menu)

@@ -6,24 +6,27 @@ from src.distrealms.multiplayer.client import MatchClient
 from src.distrealms.multiplayer.server import LocalHost
 from src.distrealms.world.generation import generate_world
 from src.distrealms.world.hex import Hex
+from tests.support import border_match
 
 
 class ClientTests(unittest.TestCase):
     def setUp(self):
         self.host = LocalHost(Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5)))
+        self.addCleanup(self.host.close)
         self.first = MatchClient(self.host.port)
+        self.addCleanup(self.first.close)
         self.host.poll(0)
         self.first.poll()
         self.second = MatchClient(self.host.port)
+        self.addCleanup(self.second.close)
         self.host.poll(0)
-        self.first.poll(); self.second.poll()
-
-    def tearDown(self):
-        self.first.close(); self.second.close(); self.host.close()
+        self.first.poll()
+        self.second.poll()
 
     def step(self, elapsed_ns):
         self.host.poll(elapsed_ns)
-        self.first.poll(); self.second.poll()
+        self.first.poll()
+        self.second.poll()
 
     def test_both_players_act_in_the_same_match_and_clients_do_not_run_the_clock(self):
         self.step(2_500_000_000)
@@ -70,7 +73,6 @@ class ClientTests(unittest.TestCase):
         self.assertEqual(self.first.view.reserved_slots, 0)
 
     def test_clients_receive_defense_chance_and_a_delayed_blocked_capture_result(self):
-        from test_takeovers import border_match
         host = LocalHost(border_match(fortification_failure_percent=100))
         clients = []
         try:

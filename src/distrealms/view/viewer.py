@@ -201,7 +201,8 @@ class WorldViewer:
         self.text(f'{tile.biome.value} / {tile.terrain.value}', x, y + 75, MUTED, self.small)
         icon = pygame.Rect(rect.right - 80, y + 83, 60, 60)
         pygame.draw.circle(self.screen, (233, 235, 218), icon.center, 30)
-        name = 'castle' if self.selected in self.capitals else self.art.tile_name(tile)
+        name = (self.art.capital_name(self.capitals[self.selected])
+                if self.selected in self.capitals else self.art.tile_name(tile))
         if self.observations is not None and self.selected not in self.observations:
             name += '-unknown'
         sprite = self.art.sprite(name, 54)

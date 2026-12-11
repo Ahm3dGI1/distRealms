@@ -16,6 +16,10 @@ class MenuTests(unittest.TestCase):
         pygame.display.init()
         pygame.font.init()
 
+    @classmethod
+    def tearDownClass(cls):
+        pygame.quit()
+
     def menu(self, size=(1280, 800), **kwargs):
         args = SimpleNamespace(seed=None, radius=9, message_loss=10, **kwargs)
         return MenuView(pygame.Surface(size), args)
@@ -63,7 +67,10 @@ class MenuTests(unittest.TestCase):
 
     def test_click_mode_and_start(self):
         menu = self.menu()
-        click = lambda rect: pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center)
+
+        def click(rect):
+            return pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center)
+
         menu.handle_event(click(menu.mode_buttons[3]))
         self.assertEqual(menu.selected_mode, 'spectate')
         self.assertEqual(menu.handle_event(click(menu.start_button)), 'start')

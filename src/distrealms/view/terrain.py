@@ -109,6 +109,10 @@ class TerrainRenderer:
         return names[tile.variant % len(names)]
 
     @staticmethod
+    def capital_name(player):
+        return 'castle' if player % 2 else 'castle-red'
+
+    @staticmethod
     def polygon(center, zoom: float):
         x, y = center
         w, h = TILE_WIDTH * zoom / 2, TILE_HEIGHT * zoom / 2
@@ -149,7 +153,7 @@ class TerrainRenderer:
                                         self.polygon(point, camera.zoom), 2)
         for capital, index in capitals.items():
             point = camera.to_screen(tile_center(capital))
-            castle = self.sprite('castle-red' if index % 2 else 'castle', max(24, round(72 * camera.zoom)))
+            castle = self.sprite(self.capital_name(index), max(24, round(72 * camera.zoom)))
             screen.blit(castle, castle.get_rect(midbottom=(round(point.x), round(point.y + 16 * camera.zoom))))
             self.capital_marker(screen, point, TILE_HEIGHT * camera.zoom, index)
         if vision is not None:

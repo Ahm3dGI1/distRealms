@@ -44,17 +44,17 @@ def show_menu(args, error=''):
     if args.screenshot:
         os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
         os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
-    pygame.display.init()
-    pygame.font.init()
-    desktop = pygame.display.get_desktop_sizes()[0]
-    size = (min(1280, max(800, desktop[0] - 96)), min(800, max(600, desktop[1] - 128)))
-    screen = pygame.display.set_mode(size, pygame.RESIZABLE)
-    pygame.display.set_caption('DistRealms')
-    menu = MenuView(screen, args)
-    menu.error = error
-    clock = pygame.time.Clock()
-    pygame.key.start_text_input()
     try:
+        pygame.display.init()
+        pygame.font.init()
+        desktop = pygame.display.get_desktop_sizes()[0]
+        size = (min(1280, max(800, desktop[0] - 96)), min(800, max(600, desktop[1] - 128)))
+        screen = pygame.display.set_mode(size, pygame.RESIZABLE)
+        pygame.display.set_caption('DistRealms')
+        menu = MenuView(screen, args)
+        menu.error = error
+        clock = pygame.time.Clock()
+        pygame.key.start_text_input()
         while True:
             for event in pygame.event.get():
                 if event.type == pygame.VIDEORESIZE:
@@ -81,7 +81,8 @@ def show_menu(args, error=''):
     except KeyboardInterrupt:
         return False
     finally:
-        pygame.key.stop_text_input()
+        if pygame.display.get_init():
+            pygame.key.stop_text_input()
         pygame.quit()
 
 
@@ -115,71 +116,71 @@ def run_game(args):
         if remote is not None:
             remote.close()
         raise
-    if args.screenshot:
-        os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
-        os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
-    pygame.display.init()
-    pygame.font.init()
-    desktop = pygame.display.get_desktop_sizes()[0]
-    size = (min(1280, max(800, desktop[0] - 96)), min(800, max(600, desktop[1] - 128)))
-    player_id = remote.view.player_id if remote is not None else 0
-    if remote is not None:
-        size = (max(800, min(960, (desktop[0] - 64) // 2)), size[1])
-        left = 32 if player_id == 0 else max(32, desktop[0] - size[0] - 32)
-        os.environ['SDL_VIDEO_WINDOW_POS'] = f'{left},64'
-    screen = pygame.display.set_mode(size, pygame.RESIZABLE)
-    if args.preview:
-        caption = 'World preview'
-    elif args.spectate:
-        caption = 'Bot spectator'
-    elif remote is not None:
-        caption = f'Shared test - Player {player_id + 1}'
-    elif args.vs_bot:
-        caption = 'Player vs bot'
-    else:
-        caption = 'Player view'
-    pygame.display.set_caption(f'DistRealms - {caption}')
-    clock = pygame.time.Clock()
-    if args.preview:
-        match = None
-        viewer = WorldViewer(screen, world)
-    elif args.spectate:
-        match = BotMatch(world, rules)
-        match.speed = args.speed
-        viewer = SpectatorViewer(screen, world, match)
-        viewer.set_perspective(None if args.perspective == 'world' else int(args.perspective) - 1)
-    else:
-        match = remote if remote is not None else (SoloMatch if args.vs_bot else Match)(world, rules)
-        viewer = PlayerViewer(screen, world, match.view_for(player_id), shared=remote is not None)
-    running = True
-    dragging = False
-    drag_button = None
-    pressed_at = None
-    started_at = time.monotonic()
-    last_update = time.monotonic_ns()
-
-    def regenerate():
-        nonlocal match, last_update
-        if remote is not None:
-            return
-        seed = random.SystemRandom().randrange(1_000_000)
-        try:
-            world = generate_world(seed, args.radius, args.players)
-            if args.preview:
-                viewer.replace_world(world)
-            elif args.spectate:
-                speed = match.speed
-                match = BotMatch(world, rules)
-                match.speed = speed
-                viewer.replace_simulation(world, match)
-            else:
-                match = (SoloMatch if args.vs_bot else Match)(world, rules)
-                viewer.replace_match(world, match.view_for(player_id))
-            last_update = time.monotonic_ns()
-        except GenerationError:
-            viewer.notice = "No valid starts; press R to retry."
-
     try:
+        if args.screenshot:
+            os.environ.setdefault("SDL_VIDEODRIVER", "dummy")
+            os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
+        pygame.display.init()
+        pygame.font.init()
+        desktop = pygame.display.get_desktop_sizes()[0]
+        size = (min(1280, max(800, desktop[0] - 96)), min(800, max(600, desktop[1] - 128)))
+        player_id = remote.view.player_id if remote is not None else 0
+        if remote is not None:
+            size = (max(800, min(960, (desktop[0] - 64) // 2)), size[1])
+            left = 32 if player_id == 0 else max(32, desktop[0] - size[0] - 32)
+            os.environ['SDL_VIDEO_WINDOW_POS'] = f'{left},64'
+        screen = pygame.display.set_mode(size, pygame.RESIZABLE)
+        if args.preview:
+            caption = 'World preview'
+        elif args.spectate:
+            caption = 'Bot spectator'
+        elif remote is not None:
+            caption = f'Shared test - Player {player_id + 1}'
+        elif args.vs_bot:
+            caption = 'Player vs bot'
+        else:
+            caption = 'Player view'
+        pygame.display.set_caption(f'DistRealms - {caption}')
+        clock = pygame.time.Clock()
+        if args.preview:
+            match = None
+            viewer = WorldViewer(screen, world)
+        elif args.spectate:
+            match = BotMatch(world, rules)
+            match.speed = args.speed
+            viewer = SpectatorViewer(screen, world, match)
+            viewer.set_perspective(None if args.perspective == 'world' else int(args.perspective) - 1)
+        else:
+            match = remote if remote is not None else (SoloMatch if args.vs_bot else Match)(world, rules)
+            viewer = PlayerViewer(screen, world, match.view_for(player_id), shared=remote is not None)
+        running = True
+        dragging = False
+        drag_button = None
+        pressed_at = None
+        started_at = time.monotonic()
+        last_update = time.monotonic_ns()
+
+        def regenerate():
+            nonlocal match, last_update
+            if remote is not None:
+                return
+            seed = random.SystemRandom().randrange(1_000_000)
+            try:
+                world = generate_world(seed, args.radius, args.players)
+                if args.preview:
+                    viewer.replace_world(world)
+                elif args.spectate:
+                    speed = match.speed
+                    match = BotMatch(world, rules)
+                    match.speed = speed
+                    viewer.replace_simulation(world, match)
+                else:
+                    match = (SoloMatch if args.vs_bot else Match)(world, rules)
+                    viewer.replace_match(world, match.view_for(player_id))
+                last_update = time.monotonic_ns()
+            except GenerationError:
+                viewer.notice = "No valid starts; press R to retry."
+
         while running:
             for event in pygame.event.get():
                 if event.type == pygame.QUIT:
