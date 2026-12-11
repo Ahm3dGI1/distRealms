@@ -20,6 +20,24 @@ from src.distrealms.world.model import Terrain, Tile, World
 
 
 class PlayerUITests(unittest.TestCase):
+    def test_a_foothold_can_still_be_investigated_and_reclaimed_after_a_hidden_retake(self):
+        from test_concealment import compromised_match
+        match = compromised_match()
+        source = Hex(0, 0)
+        node = match.state.nodes[source]
+        node.owner, node.disguised_for = 1, 0
+        viewer = PlayerViewer(self.screen, match.state.world, match.view_for(0))
+        viewer.selected = source
+        self.assertEqual(viewer.node_action_at(viewer.inspection_button.center), ('cross_check', source))
+        match.cross_check(0, source)
+        match.advance(500_000_000)
+        viewer.view = match.view_for(0)
+        self.assertEqual(viewer.handle_click(viewer.capture_button.center), source)
+        self.assertIn('Conflicts with report', viewer.selection_notes()[1])
+        with patch.object(viewer, 'button') as button:
+            viewer.draw_selection()
+        self.assertTrue(any('Reclaim' in call.args[1] for call in button.call_args_list))
+
     def test_only_the_controller_gets_reporting_buttons_and_a_local_claim_preview(self):
         from test_concealment import compromised_match
         match = compromised_match()

@@ -54,7 +54,8 @@ class PlayerViewer(WorldViewer):
         self.conceal_button = self.capture_button.move(0, 40)
         self.inspection_button = self.conceal_button.copy()
         self.cover_button = self.capture_button.copy()
-        self.hide_button = self.conceal_button.copy()
+        self.cover_button.width = 92
+        self.hide_button = self.cover_button.move(98, 0)
         self.tasks_rect = self.summary_rect.copy()
         self.tasks_rect.width //= 2
         self.tasks_rect.left += self.tasks_rect.width
@@ -122,18 +123,18 @@ class PlayerViewer(WorldViewer):
     def node_action_at(self, point):
         observation = self.observations.get(self.selected)
         control = self.view.reporting.get(self.selected)
-        if control is not None:
+        if (self.play_enabled and self.view.winner is None and observation is not None
+                and self.selected_operation() is None and self.inspection_button.collidepoint(point)
+                and observation.owner == self.view.player_id
+                and self.view.compute >= self.view.inspection_cost and not self.inspection_cooling_down()):
+            return 'cross_check', self.selected
+        if control is not None and self.capture_owner() == self.view.player_id:
             if self.play_enabled and self.view.winner is None:
                 if self.cover_button.collidepoint(point) and control.mode != 'cover':
                     return 'maintain_cover', self.selected
                 if self.hide_button.collidepoint(point) and control.mode != 'hide_expansion':
                     return 'hide_expansion', self.selected
             return None
-        if (self.play_enabled and self.view.winner is None and observation is not None
-                and self.selected_operation() is None and self.inspection_button.collidepoint(point)
-                and observation.owner == self.view.player_id
-                and self.view.compute >= self.view.inspection_cost and not self.inspection_cooling_down()):
-            return 'cross_check', self.selected
         if (self.play_enabled and self.view.winner is None and observation is not None
                 and observation.owner is not None and observation.owner != self.view.player_id
                 and observation.capital_for is None and self.selected_operation() is None
@@ -166,10 +167,11 @@ class PlayerViewer(WorldViewer):
         super().draw_selection()
         x, y = self.details_rect.left + 18, self.details_rect.top
         control = self.view.reporting.get(self.selected)
-        if control is not None:
+        if control is not None and self.capture_owner() == self.view.player_id:
             enabled = self.play_enabled and self.view.winner is None
             self.button(self.cover_button, 'Maintain cover', primary=control.mode == 'cover', enabled=enabled)
-            self.button(self.hide_button, 'Hide nearby expansion', primary=control.mode == 'hide_expansion', enabled=enabled)
+            self.button(self.hide_button, 'Hide expansion', primary=control.mode == 'hide_expansion', enabled=enabled)
+            self.draw_cross_check_button()
             self.text('Reporting policy / no compute cost', x, y + 175, MUTED, self.small)
             return
         operation = self.selected_operation()
@@ -221,11 +223,14 @@ class PlayerViewer(WorldViewer):
             if observation.owner is not None and observation.owner != self.view.player_id and observation.capital_for is None:
                 self.button(self.conceal_button, 'Capture concealed', enabled=blocker is None)
         if observation is not None and observation.owner == self.view.player_id:
-            cooling = self.inspection_cooling_down()
-            label = 'Cross-check requested' if cooling else f'Cross-check / {self.view.inspection_cost} compute'
-            self.button(self.inspection_button, label,
-                        enabled=self.play_enabled and self.view.winner is None and not cooling
-                        and self.view.compute >= self.view.inspection_cost)
+            self.draw_cross_check_button()
+
+    def draw_cross_check_button(self):
+        cooling = self.inspection_cooling_down()
+        label = 'Cross-check requested' if cooling else f'Cross-check / {self.view.inspection_cost} compute'
+        self.button(self.inspection_button, label,
+                    enabled=self.play_enabled and self.view.winner is None and not cooling
+                    and self.view.compute >= self.view.inspection_cost)
 
     def selection_status(self):
         observation = self.observations.get(self.selected)
@@ -246,7 +251,7 @@ class PlayerViewer(WorldViewer):
         if observation is None:
             return ['No ownership report received.', 'Nearby owned nodes reveal this area.']
         control = self.view.reporting.get(self.selected)
-        if control is not None:
+        if control is not None and self.capture_owner() == self.view.player_id:
             hidden = sum(claim is None and (known := self.observations.get(position)) is not None
                          and known.owner == self.view.player_id for position, claim in control.claims)
             behavior = (f'{hidden} adjacent owned nodes shown neutral' if control.mode == 'hide_expansion'
@@ -299,7 +304,7 @@ class PlayerViewer(WorldViewer):
                 label = self.small.render('!', True, DARK)
                 self.screen.blit(label, label.get_rect(center=center))
         control = self.view.reporting.get(self.selected)
-        if control is not None and control.mode == 'hide_expansion':
+        if control is not None and control.mode == 'hide_expansion' and self.capture_owner() == self.view.player_id:
             for position, claim in control.claims:
                 known = self.observations.get(position)
                 if claim is None and known is not None and known.owner == self.view.player_id:
