@@ -110,7 +110,7 @@ Omit `--seed` to get a new world each launch. You can also start with `--perspec
 | `src/distrealms/cli.py` | Launch options and validation |
 | `src/distrealms/app.py` | Window setup, input, game loop |
 | `tests/` | Simulation, networking, and interface tests |
-| `tools/playtest.py` | Scripted matches and economy checks without a game window |
+| `tools/playtest.py` | Autonomous bot matches and economy checks without a game window |
 
 The simulation runs independently of Pygame at ten ticks per second. Gameplay costs and timings live in [MatchRules](src/distrealms/game/rules.py).
 
@@ -120,11 +120,24 @@ Run the tests:
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
+Shared test scenarios live in `tests/support.py`. Individual modules can also run directly, for example `python -m unittest tests.test_recovery`.
+
+For formatting, lint and coverage checks, install `requirements-dev.txt`, then run:
+
+```powershell
+.\.venv\Scripts\python.exe -m ruff check .
+.\.venv\Scripts\python.exe -m ruff format --check .
+.\.venv\Scripts\python.exe -m coverage run -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m coverage report
+```
+
 Run the same bots without a window and print match results:
 
 ```powershell
 .\.venv\Scripts\python.exe -m tools.playtest --seeds 7 42 105 --loss 10
 ```
+
+This runner uses the normal opponent policy and does not prescribe moves or winners. Scripted presenter demos and recordings stay in ignored local files; they are not part of `main`.
 
 For a single rendered frame without opening a window:
 
@@ -136,4 +149,3 @@ For a single rendered frame without opening a window:
 
 The game uses **World Map Hex Tiles** by Ross McConnell / 2-Minute Tabletop under **CC BY-NC 4.0**. The included artwork is for non-commercial use; commercial use requires separate permission. See the [asset notes](assets/world-map/SOURCE.md) for the source and adaptations.
 
-The older, unused Kenney Hexagon Pack is retained under CC0. Its [attribution](assets/kenney/hexagon-pack/SOURCE.md) is included with the files.

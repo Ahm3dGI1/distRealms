@@ -99,13 +99,11 @@ In spectator mode, `1`, `2`, and `3` select either private view or the actual fu
 
 Full-map concealed nodes have a small diamond with the controller's color on its outline and the former allegiance at its center. Ongoing captures have a thin progress ring; concealed attempts use dashed links. These markers show actual state only in the full-map spectator view. Private perspectives never use this information. No extra labels are placed on every hex; the selected-node card explains concealed ownership in words.
 
-The terminal interruption shown as `KeyboardInterrupt` is now handled as a clean exit from the game loop, with Pygame cleanup. A local rendering check at 1280 x 800 averaged roughly 5 ms per warm frame on a radius-5 test; this is a measurement on the development machine, not a performance guarantee.
+Automated checks cover compute accounting, action outcomes, delayed and lost reports, signature and replay handling, private views, menu input, and real local-client interactions. They also exercise cleanup when window or renderer initialization fails.
 
-Current validation: 214 tests pass, including exact quarter-node production and eighth-node siphoning, including player-versus-bot private views and pause/restart, the higher capture cost's affordability, menu navigation and session cleanup, one-time defense rolls, lost-result recovery without rerolling, and delivery of defended outcomes between real local clients. Earlier scenarios cover forwarding, bundled branch loss, long-route wait budgets, policy privacy, signatures and independent discovery. Two separate Pygame clients also completed concealment, hiding expansion, cross-check, reclaim, and fortification using the production two-second hops.
+The headless runner uses the normal opponent policy and checks integer balances and production conservation across seeded matches. It does not force winners; its output is diagnostic rather than evidence of balanced human play.
 
-Headless runs exercise several seeds under the new forwarding rules. Some finish while others remain contested at the time limit; completion is not forced. The runner checked integer non-negative balances and production conservation. Results are demonstrations, not balance targets; older benchmarks from the whole-route delivery model are obsolete.
-
-Human playtesting is still needed for pacing, recovery workload, and the availability of independent witnesses. No fixed outcome or forced victory is inserted to make bot demonstrations finish.
+Match pacing, recovery workload and access to independent witnesses still need human playtesting.
 
 ## MVP boundary
 
