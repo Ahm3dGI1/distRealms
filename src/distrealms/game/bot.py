@@ -14,13 +14,24 @@ class BotOrder:
     operation_id: int | None = None
 
 
+def apply_order(match, player_id, order):
+    if order.action == 'verify':
+        match.verify_operation(player_id, order.operation_id)
+    elif order.action == 'capture':
+        match.start_capture(player_id, order.target)
+    else:
+        getattr(match, order.action)(player_id, order.target)
+
+
 class Bot:
-    def __init__(self, player_id, tiles, seed, node_income=Fraction(1, 4), capital_income=2):
+    def __init__(self, player_id, tiles, seed, node_income=Fraction(1, 4), capital_income=2,
+                 siphon_percent=50):
         self.player_id = player_id
         self.land = {p for p, tile in tiles.items() if tile.terrain.passable}
         self.random = random.Random(seed)
         self.node_income = node_income
         self.capital_income = capital_income
+        self.siphon_percent = siphon_percent
         self.goal = None
         self.attempted = {}
         self.inspected = {}
@@ -77,8 +88,13 @@ class Bot:
             self.attempted[view.capital] = view.tick
             self.description = 'Fortifying the capital'
             return BotOrder('fortify', view.capital)
-        expected_income = sum(self.capital_income if p == view.capital else self.node_income for p in own)
-        if (view.income < expected_income and view.compute >= view.inspection_cost + view.capture_cost
+        expected_income = 0
+        for position in own:
+            production = self.capital_income if position == view.capital else self.node_income
+            if position in view.reporting:
+                production *= Fraction(self.siphon_percent, 100)
+            expected_income += production
+        if (view.income < float(expected_income) and view.compute >= view.inspection_cost + view.capture_cost
                 and view.tick - self.last_inspection >= 80):
             suspects = sorted(own, key=lambda p: (min((p.distance(e) for e in enemies), default=0), p))
             for target in suspects:

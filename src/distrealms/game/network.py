@@ -137,7 +137,6 @@ class ReportNetwork:
         self._flush()
 
     def _enqueue(self, player, observer, route, completions=(), inspections=()):
-        tick = self.state.tick
         observations = () if inspections else tuple(
             (position, self._observation(player, observer, position))
             for position in (observer, *observer.neighbors())

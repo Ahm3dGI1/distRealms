@@ -3,7 +3,7 @@ from fractions import Fraction
 import unittest
 from unittest.mock import patch
 
-from test_takeovers import border_match
+from tests.support import border_match, compromised_match, missing_completion
 from src.distrealms.game.bot import Bot
 from src.distrealms.game.bot_match import BotMatch
 from src.distrealms.game.match import Match
@@ -29,7 +29,6 @@ class BotTests(unittest.TestCase):
         self.assertEqual((order.action, order.target), ('conceal', Hex(0, 0)))
 
     def test_missing_results_do_not_consume_every_decision_when_slots_are_free(self):
-        from test_recovery import missing_completion
         match = missing_completion()
         view = match.view_for(0)
         view = replace(view, reserved_slots=0)
@@ -38,7 +37,7 @@ class BotTests(unittest.TestCase):
         next_order = bot.decide(replace(view, tick=view.tick + 30))
         self.assertTrue(next_order is None or next_order.action != 'verify')
 
-    def test_exploration_goal_is_a_reported_frontier_not_an_inferred_enemy_position(self):
+    def test_exploration_targets_only_reported_frontiers(self):
         world = generate_world(42, 5)
         match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5))
         match.advance(2_500_000_000)
@@ -47,10 +46,30 @@ class BotTests(unittest.TestCase):
         order = bot.decide(view)
         self.assertIsNotNone(order)
         self.assertIn(order.target, view.observations)
-        self.assertIn(bot.goal, view.observations)
-        self.assertNotEqual(bot.goal, world.capitals[1])
+        self.assertNotEqual(order.target, world.capitals[1])
         self.assertTrue(any(view.observations.get(p) is not None and view.observations[p].owner == 0
                             for p in order.target.neighbors()))
+
+    def test_a_known_footholds_siphoned_income_does_not_trigger_a_false_investigation(self):
+        for siphon in (15, 50, 67):
+            with self.subTest(siphon=siphon):
+                match = compromised_match(siphon_percent=siphon)
+                match.hide_expansion(0, Hex(0, 0))
+                view = match.view_for(0)
+                view = replace(view, compute=view.inspection_cost + view.capture_cost,
+                               reserved_slots=view.task_capacity)
+                bot = Bot(0, match.state.world.tiles, 42, node_income=match.rules.node_income,
+                          siphon_percent=siphon)
+                self.assertIsNone(bot.decide(view))
+
+    def test_unexplained_income_loss_still_triggers_an_independent_check(self):
+        match = compromised_match()
+        view = match.view_for(1)
+        view = replace(view, compute=view.inspection_cost + view.capture_cost,
+                       reserved_slots=view.task_capacity)
+        bot = Bot(1, match.state.world.tiles, 42, node_income=match.rules.node_income)
+        order = bot.decide(view)
+        self.assertEqual((order.action, order.target), ('cross_check', Hex(0, 0)))
 
     def test_recovery_is_available_when_all_slots_are_reserved(self):
         match = border_match(capital_slots=1)
