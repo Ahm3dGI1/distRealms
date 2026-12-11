@@ -63,6 +63,10 @@ class Bot:
         immediate = [p for p in candidates if p in capitals] or reclaim
         if immediate and free > 0 and view.compute >= view.capture_cost:
             return self._capture(min(immediate), view, concealed=False)
+        for source, control in view.reporting.items():
+            if control.mode == 'cover':
+                self.description = 'Hiding nearby expansion through a concealed node'
+                return BotOrder('hide_expansion', source)
         if (view.capital in own and not view.observations[view.capital].fortified
                 and view.compute >= view.fortification_cost + view.capture_cost
                 and (view.tick >= 300 or any(p.distance(view.capital) <= 3 for p in enemies))

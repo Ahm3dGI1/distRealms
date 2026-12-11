@@ -53,6 +53,8 @@ class PlayerViewer(WorldViewer):
         self.fortify_button = self.capture_button.copy()
         self.conceal_button = self.capture_button.move(0, 40)
         self.inspection_button = self.conceal_button.copy()
+        self.cover_button = self.capture_button.copy()
+        self.hide_button = self.conceal_button.copy()
         self.tasks_rect = self.summary_rect.copy()
         self.tasks_rect.width //= 2
         self.tasks_rect.left += self.tasks_rect.width
@@ -119,6 +121,14 @@ class PlayerViewer(WorldViewer):
 
     def node_action_at(self, point):
         observation = self.observations.get(self.selected)
+        control = self.view.reporting.get(self.selected)
+        if control is not None:
+            if self.play_enabled and self.view.winner is None:
+                if self.cover_button.collidepoint(point) and control.mode != 'cover':
+                    return 'maintain_cover', self.selected
+                if self.hide_button.collidepoint(point) and control.mode != 'hide_expansion':
+                    return 'hide_expansion', self.selected
+            return None
         if (self.play_enabled and self.view.winner is None and observation is not None
                 and self.selected_operation() is None and self.inspection_button.collidepoint(point)
                 and observation.owner == self.view.player_id
@@ -155,6 +165,13 @@ class PlayerViewer(WorldViewer):
     def draw_selection(self):
         super().draw_selection()
         x, y = self.details_rect.left + 18, self.details_rect.top
+        control = self.view.reporting.get(self.selected)
+        if control is not None:
+            enabled = self.play_enabled and self.view.winner is None
+            self.button(self.cover_button, 'Maintain cover', primary=control.mode == 'cover', enabled=enabled)
+            self.button(self.hide_button, 'Hide nearby expansion', primary=control.mode == 'hide_expansion', enabled=enabled)
+            self.text('Reporting policy / no compute cost', x, y + 175, MUTED, self.small)
+            return
         operation = self.selected_operation()
         if operation is not None:
             remaining = max(0, operation.finishes_tick - self.view.tick)
@@ -228,6 +245,14 @@ class PlayerViewer(WorldViewer):
         observation = self.observations.get(self.selected)
         if observation is None:
             return ['No ownership report received.', 'Nearby owned nodes reveal this area.']
+        control = self.view.reporting.get(self.selected)
+        if control is not None:
+            hidden = sum(claim is None and (known := self.observations.get(position)) is not None
+                         and known.owner == self.view.player_id for position, claim in control.claims)
+            behavior = (f'{hidden} adjacent owned nodes shown neutral' if control.mode == 'hide_expansion'
+                        else 'Neighbor claims follow normal reports')
+            return [f'Reports this node as Player {control.former_owner + 1}', behavior,
+                    'Other sources can contradict this claim.']
         inspection = self.view.inspections.get(self.selected)
         started = self.view.inspection_started.get(self.selected)
         if started is not None and (inspection is None or inspection.observed_tick < started):
@@ -273,6 +298,14 @@ class PlayerViewer(WorldViewer):
             if self.camera.zoom >= 0.6:
                 label = self.small.render('!', True, DARK)
                 self.screen.blit(label, label.get_rect(center=center))
+        control = self.view.reporting.get(self.selected)
+        if control is not None and control.mode == 'hide_expansion':
+            for position, claim in control.claims:
+                known = self.observations.get(position)
+                if claim is None and known is not None and known.owner == self.view.player_id:
+                    point = self.camera.to_screen(tile_center(position))
+                    pygame.draw.circle(self.screen, GOLD, (round(point.x), round(point.y)),
+                                       max(3, round(7 * self.camera.zoom)), 1)
         self.screen.set_clip(None)
 
     def draw_source_marker(self, position, point):
@@ -335,7 +368,8 @@ class PlayerViewer(WorldViewer):
             pygame.draw.circle(self.screen, GREEN, (x + 3, y + 8), 3)
             self.text(source, x + 16, y - 2)
             self.text(f'{age:.1f}s ago', rect.right - 76, y, MUTED, self.small)
-            self.text(f'{len(received.report.observations)} observations / {len(updates)} recent updates',
+            transit = max(1, len(received.report.route) - 1) * self.view.report_hop_ticks / TICKS_PER_SECOND
+            self.text(f'{len(received.report.observations)} observations / {transit:g}s transit',
                       x + 16, y + 21, MUTED, self.small)
             if len(updates) > 1:
                 previous = dict(updates[1].report.observations)

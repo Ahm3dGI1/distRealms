@@ -5,12 +5,27 @@ from test_network import advance, make_network
 from src.distrealms.game.reports import Completion
 from src.distrealms.game.reports import Observation
 from src.distrealms.game.match import Match
+from src.distrealms.game.network import ReportNetwork
 from src.distrealms.game.rules import MatchRules
+from src.distrealms.game.state import NodeState
 from src.distrealms.world.hex import Hex
 from src.distrealms.world.model import Terrain, Tile, World
 
 
 class ForwardingTests(unittest.TestCase):
+    def test_an_independent_branch_keeps_delivering_when_another_relay_loses_bundles(self):
+        original = make_network()
+        branch = Hex(0, 1)
+        original.state.world.tiles[branch] = Tile(Terrain.GRASS)
+        original.state.nodes[branch] = NodeState(owner=0)
+        network = ReportNetwork(original.state, interval_ticks=10, hop_ticks=5)
+        transmit = network._transmit
+        with patch.object(network, '_transmit', side_effect=lambda packet:
+                          transmit(packet) if packet.sender != Hex(1, 0) else None):
+            advance(network, 50)
+        self.assertIn(branch, network.knowledge[0].last_received)
+        self.assertNotIn(Hex(2, 0), network.knowledge[0].last_received)
+
     def test_production_hops_take_two_seconds_and_long_routes_get_a_wait_budget(self):
         world = World(7, 8, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(9)}, (Hex(0, 0), Hex(8, 0)))
         match = Match(world, MatchRules(report_loss_percent=0))

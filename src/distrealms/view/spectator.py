@@ -155,7 +155,9 @@ class SpectatorViewer(PlayerViewer):
             return super().selection_notes()
         node = self.simulation.match.state.nodes.get(self.selected)
         if node is not None and node.disguised_for is not None:
-            return [f'Concealed / reports allegiance to Bot {node.disguised_for + 1}', 'Full-map spectator knowledge only.']
+            policy = 'Hides adjacent expansion' if node.reporting_mode == 'hide_expansion' else 'Maintains cover'
+            return [f'Concealed / reports allegiance to Bot {node.disguised_for + 1}',
+                    policy, 'Full-map spectator knowledge only.']
         return ['Full map / actual simulation state', 'Bots receive only their own reports.']
 
     def draw_map_indicators(self):

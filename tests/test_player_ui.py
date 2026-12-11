@@ -20,6 +20,22 @@ from src.distrealms.world.model import Terrain, Tile, World
 
 
 class PlayerUITests(unittest.TestCase):
+    def test_only_the_controller_gets_reporting_buttons_and_a_local_claim_preview(self):
+        from test_concealment import compromised_match
+        match = compromised_match()
+        source = Hex(0, 0)
+        attacker = PlayerViewer(self.screen, match.state.world, match.view_for(0))
+        attacker.selected = source
+        self.assertEqual(attacker.node_action_at(attacker.hide_button.center), ('hide_expansion', source))
+        match.hide_expansion(0, source)
+        attacker.view = match.view_for(0)
+        self.assertIn('adjacent owned nodes shown neutral', attacker.selection_notes()[1])
+        self.assertEqual(attacker.node_action_at(attacker.cover_button.center), ('maintain_cover', source))
+        defender = PlayerViewer(self.screen, match.state.world, match.view_for(1))
+        defender.selected = source
+        self.assertEqual(defender.view.reporting, {})
+        self.assertNotEqual(defender.node_action_at(defender.hide_button.center), ('hide_expansion', source))
+
     def test_contradictory_evidence_offers_reclaim_and_another_cross_check(self):
         from test_concealment import compromised_match
         match = compromised_match()
