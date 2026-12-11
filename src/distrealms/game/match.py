@@ -252,8 +252,10 @@ class Match:
                     defended_until += self.rules.fortification_ticks
                 if self.state.tick < defended_until:
                     continue
+                capacity_owner = node.capacity_owner
                 node.owner = operation.player_id
                 node.disguised_for = operation.expected_owner if operation.disguised else None
+                node.concealed_capacity_owner = capacity_owner if operation.disguised else None
                 node.reporting_mode = 'cover'
                 if not operation.disguised:
                     node.fortified = False

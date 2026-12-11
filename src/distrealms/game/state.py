@@ -19,6 +19,7 @@ class NodeState:
     fortified: bool = False
     disguised_for: int | None = None
     reporting_mode: str = 'cover'
+    concealed_capacity_owner: int | None = None
 
     def connected_for(self, player_id: int) -> bool:
         return self.owner == player_id or self.disguised_for == player_id
@@ -30,7 +31,9 @@ class NodeState:
 
     @property
     def capacity_owner(self):
-        return self.owner if self.disguised_for is None else self.disguised_for
+        if self.disguised_for is None:
+            return self.owner
+        return self.disguised_for if self.concealed_capacity_owner is None else self.concealed_capacity_owner
 
 
 @dataclass

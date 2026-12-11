@@ -14,6 +14,18 @@ def compromised_match():
 
 
 class ConcealmentTests(unittest.TestCase):
+    def test_a_second_concealed_takeover_preserves_the_existing_capacity_allocation(self):
+        match = compromised_match()
+        source = Hex(0, 0)
+        capacity = [match.task_capacity(player) for player in (0, 1)]
+        match.cross_check(1, source)
+        match.advance(500_000_000)
+        match.conceal(1, source)
+        match.advance(5_000_000_000)
+        self.assertEqual(match.state.nodes[source].owner, 1)
+        self.assertEqual(match.state.nodes[source].disguised_for, 0)
+        self.assertEqual([match.task_capacity(player) for player in (0, 1)], capacity)
+
     def test_concealment_preserves_reported_defenses_and_former_capacity(self):
         match = border_match()
         match.fortify(1, Hex(0, 0))
