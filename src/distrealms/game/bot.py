@@ -1,5 +1,6 @@
 from collections import deque
 from dataclasses import dataclass
+from fractions import Fraction
 import random
 
 from ..world.hex import Hex
@@ -14,7 +15,7 @@ class BotOrder:
 
 
 class Bot:
-    def __init__(self, player_id, tiles, seed, node_income=1, capital_income=2):
+    def __init__(self, player_id, tiles, seed, node_income=Fraction(1, 4), capital_income=2):
         self.player_id = player_id
         self.land = {p for p, tile in tiles.items() if tile.terrain.passable}
         self.random = random.Random(seed)
@@ -109,7 +110,8 @@ class Bot:
         if not capitals:
             self.goal = target
         concealed = (target in enemies and view.observations[target].capital_for is None
-                     and view.income >= 5 and self.random.random() < 0.3)
+                     and view.income >= self.capital_income + 3 * self.node_income
+                     and self.random.random() < 0.3)
         return self._capture(target, view, concealed)
 
     def _capture(self, target, view, concealed):

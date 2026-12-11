@@ -1,5 +1,7 @@
 from dataclasses import replace
+from fractions import Fraction
 import unittest
+from unittest.mock import patch
 
 from test_takeovers import border_match
 from src.distrealms.game.bot import Bot
@@ -11,6 +13,21 @@ from src.distrealms.world.hex import Hex
 
 
 class BotTests(unittest.TestCase):
+    def test_concealment_remains_available_with_quarter_production(self):
+        match = border_match(node_income=Fraction(1, 4))
+        for position in (Hex(-2, 1), Hex(-1, 1)):
+            match.state.nodes[position].owner = 0
+        match.advance(2_000_000_000)
+        view = match.view_for(0)
+        view = replace(view, compute=view.capture_cost,
+                       observations={p: o for p, o in view.observations.items()
+                                     if o.owner == 0 or p == Hex(0, 0)})
+        self.assertEqual(view.income, 2.75)
+        bot = Bot(0, match.state.world.tiles, 42)
+        with patch.object(bot.random, 'random', return_value=0):
+            order = bot.decide(view)
+        self.assertEqual((order.action, order.target), ('conceal', Hex(0, 0)))
+
     def test_missing_results_do_not_consume_every_decision_when_slots_are_free(self):
         from test_recovery import missing_completion
         match = missing_completion()
