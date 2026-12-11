@@ -28,15 +28,17 @@ A capture costs 20 compute, takes four seconds, and occupies one task slot. Each
 
 You can also capture reported enemy nodes. **Fortify** costs 30 compute and adds four seconds to incoming captures, including attacks already underway. Incoming attacks are hidden from the defender. Capturing a capital wins immediately and stops the match; use **R** to restart solo, or close and relaunch both shared windows.
 
-Owned nodes automatically report on themselves and their neighbors every two seconds. Reports travel through connected owned nodes, taking half a second per link, with a half-second minimum. By default, 10% are lost. Roads show reported connections, and ownership on the map is the last received claim.
+Owned nodes generate reports on themselves and their neighbors every two seconds. Each connection takes two seconds to forward a message. Relays bundle reports going along the same connection; losing that transmission drops everything inside it, while other branches can keep reporting. The default loss chance is 10% per transmission. Allow about four seconds for the first capital update.
 
 Fog darkens tiles outside the neighborhood of your reported owned nodes. Previously reported tiles stay dimly visible when that coverage is lost. Fog follows received claims, so it cannot expose a concealed takeover before your reports do.
 
-The small marker on each owned node shows how long ago its last report arrived. Amber means a report is overdue, which alone does not prove the node has failed. If a capture's completion is missing for eight seconds after its scheduled finish, select its target and click **Check status**. This costs 5 compute and needs no task slot. The reply can also be lost; after another eight seconds you can try again.
+The small marker on each owned node shows how long ago its last report arrived. Amber means a report is overdue, which alone does not prove failure. Wait budgets account for longer routes. If a capture's completion becomes overdue, select its target and click **Check status**. This costs 5 compute and needs no task slot. The reply can also be lost; another check becomes available after its wait budget expires.
 
 On an enemy non-capital node, **Capture concealed** keeps its former allegiance in the old network's reports and steals half its production. The old owner keeps its task capacity; the attacker gains a foothold without extra slots. Select a reported owned node and use **Cross-check** (10 compute, no slot) to ask another neighboring node for evidence through a route that avoids the suspect. Conflicting evidence enables **Reclaim**. A compromised witness can still lie, and the reply can be lost.
 
-Reports use per-node signatures and replay checks. These establish their origin, not whether their claims are true. See [gameplay rules and validation notes](docs/mechanics.md) for the exact behavior and current limits.
+Once a concealed capture is confirmed, select it to choose **Maintain cover** or **Hide expansion**. Cover preserves its former allegiance. Hiding expansion also tells the former owner that adjacent attacker-owned nodes are neutral. The card previews the affected claims; other sources can contradict them. The policy changes only this source's reports, not the defender's whole map or forwarded reports from other nodes.
+
+Reports use per-node signatures and replay checks. These establish their origin, not whether their claims are true. See the [MVP scope](docs/mvp.md) and [gameplay rules](docs/mechanics.md) for the current design.
 
 | Control | Action |
 | --- | --- |

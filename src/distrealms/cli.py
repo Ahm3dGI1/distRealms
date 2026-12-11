@@ -19,7 +19,7 @@ def arguments(argv=None):
     parser.add_argument('--perspective', choices=('world', '1', '2'), default='world', help='Initial spectator view')
     parser.add_argument("--port", type=int, default=49720, help="Local host/join port (default: 49720)")
     parser.add_argument("--message-loss", type=int, default=10, metavar="PERCENT",
-                        help="Simulated report loss from 0 to 100 percent (default: 10)")
+                        help="Per-hop transmission loss from 0 to 100 percent (default: 10)")
     parser.add_argument("--screenshot", type=Path, help="Save one frame to a PNG file and exit")
     args = parser.parse_args(argv)
     if not 0 <= args.message_loss <= 100:
