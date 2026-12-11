@@ -24,6 +24,7 @@ class Bot:
         self.attempted = {}
         self.inspected = {}
         self.last_inspection = -1000
+        self.last_recovery = -1000
         self.description = 'Waiting for frontier reports'
 
     def _distances(self, start, allowed):
@@ -49,7 +50,8 @@ class Bot:
         pending = {operation.target for operation in view.operations if not operation.confirmed}
         overdue = [op for op in view.operations if op.overdue(view.tick) and not op.verification_pending(view.tick)]
         if (overdue and view.compute >= view.verification_cost
-                and (view.task_capacity <= view.reserved_slots or view.tick % 30 == 0)):
+                and (view.task_capacity <= view.reserved_slots or view.tick - self.last_recovery >= 90)):
+            self.last_recovery = view.tick
             self.description = 'Recovering a missing task result'
             return BotOrder('verify', operation_id=overdue[0].id)
         free = view.task_capacity - view.reserved_slots

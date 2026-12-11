@@ -11,6 +11,16 @@ from src.distrealms.world.hex import Hex
 
 
 class BotTests(unittest.TestCase):
+    def test_missing_results_do_not_consume_every_decision_when_slots_are_free(self):
+        from test_recovery import missing_completion
+        match = missing_completion()
+        view = match.view_for(0)
+        view = replace(view, reserved_slots=0)
+        bot = Bot(0, match.state.world.tiles, 42)
+        self.assertEqual(bot.decide(view).action, 'verify')
+        next_order = bot.decide(replace(view, tick=view.tick + 30))
+        self.assertTrue(next_order is None or next_order.action != 'verify')
+
     def test_exploration_goal_is_a_reported_frontier_not_an_inferred_enemy_position(self):
         world = generate_world(42, 5)
         match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5))
