@@ -3,10 +3,36 @@ from unittest.mock import patch
 
 from test_network import advance, make_network
 from src.distrealms.game.reports import Completion
+from src.distrealms.game.reports import Observation
+from src.distrealms.game.match import Match
+from src.distrealms.game.rules import MatchRules
 from src.distrealms.world.hex import Hex
+from src.distrealms.world.model import Terrain, Tile, World
 
 
 class ForwardingTests(unittest.TestCase):
+    def test_production_hops_take_two_seconds_and_long_routes_get_a_wait_budget(self):
+        world = World(7, 8, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(9)}, (Hex(0, 0), Hex(8, 0)))
+        match = Match(world, MatchRules(report_loss_percent=0))
+        knowledge = match.network.knowledge[0]
+        for q in range(7):
+            position = Hex(q, 0)
+            match.state.nodes[position].owner = 0
+            knowledge.observations[position] = Observation(0, position, 0)
+            knowledge.source_expected_since[position] = 0
+        target = Hex(7, 0)
+        knowledge.observations[target] = Observation(None, Hex(6, 0), 0)
+        match.start_capture(0, target)
+        self.assertEqual(match.view_for(0).source_transit_ticks[Hex(6, 0)], 120)
+        match.advance(8_000_000_000)
+        view = match.view_for(0)
+        self.assertFalse(view.source_overdue(Hex(6, 0)))
+        self.assertFalse(view.operations[0].overdue(view.tick))
+        self.assertNotIn(Hex(6, 0), view.last_received)
+        match.advance(10_000_000_000)
+        self.assertTrue(match.view_for(0).operations[0].confirmed)
+        self.assertEqual(match.rules.report_hop_ticks, 20)
+
     def test_a_report_visits_each_relay_and_keeps_its_original_signature(self):
         network = make_network()
         network.hop_ticks = 20

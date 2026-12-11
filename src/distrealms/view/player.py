@@ -138,7 +138,10 @@ class PlayerViewer(WorldViewer):
 
     def inspection_cooling_down(self):
         started = self.view.inspection_started.get(self.selected)
-        return started is not None and self.view.tick < started + self.view.inspection_timeout_ticks
+        deadline = self.view.inspection_deadlines.get(self.selected)
+        if deadline is None and started is not None:
+            deadline = started + self.view.inspection_timeout_ticks
+        return deadline is not None and self.view.tick < deadline
 
     def verification_at(self, point):
         operation = self.selected_operation()
@@ -319,7 +322,9 @@ class PlayerViewer(WorldViewer):
         self.text(security, x, rect.top + 59, MUTED, self.small)
         if not self.view.reports:
             self.text('Listening for the first report...', x, rect.top + 86, MUTED)
-            self.text('Nodes send updates every two seconds.', x, rect.top + 112, MUTED, self.small)
+            interval = self.view.report_interval_ticks / TICKS_PER_SECOND
+            hop = self.view.report_hop_ticks / TICKS_PER_SECOND
+            self.text(f'Every {interval:g}s / {hop:g}s per connection.', x, rect.top + 112, MUTED, self.small)
             return
         count = (rect.height - 76) // 88
         for index, (origin, updates) in enumerate(self.recent_sources()[:count]):

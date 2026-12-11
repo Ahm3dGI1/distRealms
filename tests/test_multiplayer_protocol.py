@@ -10,7 +10,7 @@ from src.distrealms.world.generation import generate_world
 
 class ProtocolTests(unittest.TestCase):
     def setUp(self):
-        self.match = Match(generate_world(42), MatchRules(report_loss_percent=0))
+        self.match = Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5))
         self.match.advance(2_500_000_000)
 
     def test_public_map_has_no_seed_or_capital_locations(self):

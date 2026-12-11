@@ -57,7 +57,7 @@ class SpectatorTests(unittest.TestCase):
         self.assertEqual([bot.random.getstate() for bot in self.simulation.bots], before)
 
     def test_spectator_cannot_submit_gameplay_actions(self):
-        self.simulation.advance(3_000_000_000)
+        self.simulation.advance(5_000_000_000)
         self.viewer.set_perspective(0)
         self.viewer.selected = next(p for p, o in self.viewer.observations.items() if o.owner is None)
         before = len(self.simulation.match.operations)

@@ -18,6 +18,8 @@ class CaptureOperation:
     verification_started_tick: int | None = None
     expected_owner: int | None = None
     disguised: bool = False
+    return_ticks: int = 0
+    verification_deadline_tick: int | None = None
 
 
 @dataclass(frozen=True)

@@ -9,7 +9,7 @@ class MatchRules:
     node_slots: int = 1
     capital_slots: int = 2
     report_interval_ticks: int = 20
-    report_hop_ticks: int = 5
+    report_hop_ticks: int = 20
     capture_cost: int = 20
     capture_ticks: int = 40
     capture_slots: int = 1

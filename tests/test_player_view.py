@@ -8,7 +8,7 @@ from src.distrealms.world.model import Terrain, Tile, World
 
 def make_match():
     return Match(World(7, 4, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(5)},
-                       (Hex(0, 0), Hex(4, 0))), MatchRules(report_loss_percent=0))
+                       (Hex(0, 0), Hex(4, 0))), MatchRules(report_loss_percent=0, report_hop_ticks=5))
 
 
 class PlayerViewTests(unittest.TestCase):

@@ -98,6 +98,21 @@ class ReportNetwork:
         self.transmission_sequence += 1
         heapq.heappush(self.pending, (self.state.tick + self.hop_ticks, self.transmission_sequence, packet))
 
+    def known_transit_ticks(self, player):
+        observations = self.knowledge[player].observations
+        capital = self.state.world.capitals[player]
+        own = {p for p, observation in observations.items() if observation.owner == player}
+        distances = {capital: 0}
+        queue = deque([capital])
+        while queue:
+            position = queue.popleft()
+            for neighbor in position.neighbors():
+                if neighbor in own and neighbor not in distances:
+                    distances[neighbor] = distances[position] + 1
+                    queue.append(neighbor)
+        return {position: self.hop_ticks * max(1, distances.get(position, position.distance(capital)))
+                for position in own}
+
     def send_completion(self, player: int, observer: Hex, completion: Completion) -> bool:
         route = routes_to_capital(self.state, player).get(observer)
         if route is None:

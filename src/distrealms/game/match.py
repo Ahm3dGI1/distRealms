@@ -19,6 +19,7 @@ class Match:
                                      self.rules.report_hop_ticks, self.rules.report_loss_percent)
         self.operations: dict[int, CaptureOperation] = {}
         self.inspection_started = {player: {} for player in self.state.players}
+        self.inspection_deadlines = {player: {} for player in self.state.players}
         for player in self.state.players.values():
             player.compute = self.rules.starting_compute
 
@@ -89,12 +90,14 @@ class Match:
             inspections=dict(knowledge.inspections),
             inspection_started=dict(self.inspection_started[player_id]),
             rejected_reports=self.network.invalid_reports[player_id],
+            report_interval_ticks=self.rules.report_interval_ticks,
+            report_hop_ticks=self.rules.report_hop_ticks,
+            source_transit_ticks=self.network.known_transit_ticks(player_id),
+            inspection_deadlines=dict(self.inspection_deadlines[player_id]),
         )
 
     def _operation_view(self, operation: CaptureOperation) -> OperationView:
-        verification_deadline = None
-        if operation.verification_started_tick is not None:
-            verification_deadline = operation.verification_started_tick + self.rules.verification_timeout_ticks
+        verification_deadline = operation.verification_deadline_tick
         return OperationView(
             id=operation.id,
             target=operation.target,
@@ -103,7 +106,8 @@ class Match:
             slots=operation.slots,
             confirmed=operation.confirmed,
             outcome=operation.completion.outcome if operation.confirmed else None,
-            timeout_tick=operation.finishes_tick + self.rules.completion_timeout_ticks,
+            timeout_tick=operation.finishes_tick + max(self.rules.completion_timeout_ticks,
+                                                     operation.return_ticks + self.rules.report_interval_ticks),
             verification_deadline_tick=verification_deadline,
             disguised=operation.disguised,
         )
@@ -146,6 +150,8 @@ class Match:
             + (self.rules.fortification_ticks if observation.fortified else 0), self.rules.capture_slots,
             expected_owner=expected_owner,
             disguised=disguised,
+            return_ticks=self.network.known_transit_ticks(player_id).get(sources[0], self.rules.report_hop_ticks)
+            + self.rules.report_hop_ticks,
         )
         return operation_id
 
@@ -161,8 +167,8 @@ class Match:
         self.task_capacity(player_id)
         if target not in self.network.knowledge[player_id].observations:
             raise ValueError('Choose a reported node to cross-check.')
-        started = self.inspection_started[player_id].get(target)
-        if started is not None and self.state.tick < started + self.rules.inspection_timeout_ticks:
+        deadline = self.inspection_deadlines[player_id].get(target)
+        if deadline is not None and self.state.tick < deadline:
             raise ValueError('Wait before requesting another cross-check.')
         route = self.network.inspection_route(player_id, target)
         if route is None:
@@ -170,6 +176,9 @@ class Match:
         if not self.spend_compute(player_id, self.rules.inspection_cost):
             raise ValueError('Not enough compute for a cross-check.')
         self.inspection_started[player_id][target] = self.state.tick
+        transit = self.network.known_transit_ticks(player_id).get(route[0], self.rules.report_hop_ticks)
+        self.inspection_deadlines[player_id][target] = self.state.tick + max(
+            self.rules.inspection_timeout_ticks, transit + self.rules.report_interval_ticks)
         self.network.send_inspection(player_id, target, route)
 
     def fortify(self, player_id: int, target: Hex):
@@ -222,14 +231,17 @@ class Match:
             raise ValueError("Unknown operation.")
         if operation.confirmed:
             raise ValueError("This operation is already confirmed.")
-        if self.state.tick < operation.finishes_tick + self.rules.completion_timeout_ticks:
+        if not self._operation_view(operation).overdue(self.state.tick):
             raise ValueError("Wait until the completion report is overdue.")
         started = operation.verification_started_tick
-        if started is not None and self.state.tick < started + self.rules.verification_timeout_ticks:
+        if started is not None and self.state.tick < operation.verification_deadline_tick:
             raise ValueError("A status check is already in progress.")
         if not self.spend_compute(player_id, self.rules.verification_cost):
             raise ValueError("Not enough compute for a status check.")
         operation.verification_started_tick = self.state.tick
+        transit = self.network.known_transit_ticks(player_id).get(operation.source, operation.return_ticks)
+        operation.verification_deadline_tick = self.state.tick + max(
+            self.rules.verification_timeout_ticks, transit + self.rules.report_interval_ticks)
         if operation.completion is not None:
             self.network.send_completion(player_id, operation.source, operation.completion)
 
@@ -246,6 +258,7 @@ class Match:
                         and operation.started_tick >= inspection.observed_tick):
                     knowledge.inspections.pop(operation.target)
                     self.inspection_started[operation.player_id].pop(operation.target, None)
+                    self.inspection_deadlines[operation.player_id].pop(operation.target, None)
 
     def advance(self, elapsed_ns: int):
         if self.state.winner is not None:

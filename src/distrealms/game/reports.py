@@ -76,10 +76,17 @@ class PlayerView:
     inspections: dict[Hex, Inspection] = field(default_factory=dict)
     inspection_started: dict[Hex, int] = field(default_factory=dict)
     rejected_reports: int = 0
+    report_interval_ticks: int = 20
+    report_hop_ticks: int = 20
+    source_transit_ticks: dict[Hex, int] = field(default_factory=dict)
+    inspection_deadlines: dict[Hex, int] = field(default_factory=dict)
 
     def source_overdue(self, position: Hex) -> bool:
         since = self.last_received.get(position, self.source_expected_since.get(position))
-        return since is not None and self.tick - since >= self.report_timeout_ticks
+        timeout = self.report_timeout_ticks
+        if position not in self.last_received:
+            timeout = max(timeout, self.source_transit_ticks.get(position, 0) + self.report_interval_ticks)
+        return since is not None and self.tick - since >= timeout
 
 
 @dataclass

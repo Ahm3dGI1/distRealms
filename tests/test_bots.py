@@ -13,7 +13,7 @@ from src.distrealms.world.hex import Hex
 class BotTests(unittest.TestCase):
     def test_exploration_goal_is_a_reported_frontier_not_an_inferred_enemy_position(self):
         world = generate_world(42, 5)
-        match = Match(world, MatchRules(report_loss_percent=0))
+        match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5))
         match.advance(2_500_000_000)
         view = match.view_for(0)
         bot = Bot(0, world.tiles, 42)
@@ -56,7 +56,7 @@ class BotTests(unittest.TestCase):
         self.assertEqual((order.action, order.target), ('capture', Hex(2, 0)))
 
     def test_paused_matches_do_not_advance_and_speed_is_simulation_speed(self):
-        game = BotMatch(generate_world(42, 5), MatchRules(report_loss_percent=0))
+        game = BotMatch(generate_world(42, 5), MatchRules(report_loss_percent=0, report_hop_ticks=5))
         game.paused = True
         game.advance(10_000_000_000)
         self.assertEqual(game.match.state.tick, 0)

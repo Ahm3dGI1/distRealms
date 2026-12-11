@@ -11,7 +11,7 @@ from src.distrealms.world.generation import generate_world
 
 class LocalHostTests(unittest.TestCase):
     def setUp(self):
-        self.host = LocalHost(Match(generate_world(42), MatchRules(report_loss_percent=0)))
+        self.host = LocalHost(Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5)))
         self.channels = []
 
     def tearDown(self):

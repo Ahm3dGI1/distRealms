@@ -5,11 +5,11 @@ from ..game.reports import Completion, Inspection, Observation, PlayerView, Rece
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
 
-VERSION = 4
+VERSION = 5
 VIEW_VALUES = ('player_id', 'compute', 'income', 'task_capacity', 'tick', 'reserved_slots',
                'capture_cost', 'capture_ticks', 'capture_slots', 'report_timeout_ticks', 'verification_cost',
                'winner', 'fortification_cost', 'fortification_ticks', 'inspection_cost', 'inspection_timeout_ticks',
-               'rejected_reports')
+               'rejected_reports', 'report_interval_ticks', 'report_hop_ticks')
 
 
 def inspection_data(inspection):
@@ -76,7 +76,7 @@ def view_data(view):
     data = {name: getattr(view, name) for name in VIEW_VALUES}
     data['capital'] = [view.capital.q, view.capital.r]
     data['observations'] = observations_data(view.observations.items())
-    for name in ('last_received', 'source_expected_since', 'inspection_started'):
+    for name in ('last_received', 'source_expected_since', 'inspection_started', 'source_transit_ticks', 'inspection_deadlines'):
         data[name] = [[p.q, p.r, tick] for p, tick in getattr(view, name).items()]
     data['operations'] = [asdict(operation) | {'target': [operation.target.q, operation.target.r]}
                           for operation in view.operations]
@@ -89,7 +89,7 @@ def read_view(data):
     values = {name: data[name] for name in VIEW_VALUES}
     values['capital'] = Hex(*data['capital'])
     values['observations'] = dict(read_observations(data['observations']))
-    for name in ('last_received', 'source_expected_since', 'inspection_started'):
+    for name in ('last_received', 'source_expected_since', 'inspection_started', 'source_transit_ticks', 'inspection_deadlines'):
         values[name] = {Hex(q, r): tick for q, r, tick in data[name]}
     values['operations'] = tuple(OperationView(**(operation | {'target': Hex(*operation['target'])}))
                                  for operation in data['operations'])

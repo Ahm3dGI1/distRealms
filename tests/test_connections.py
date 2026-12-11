@@ -27,7 +27,7 @@ class ConnectionTests(unittest.TestCase):
     def test_capture_links_wait_for_a_report_and_ignore_unreported_world_truth(self):
         world = World(7, 3, {position: Tile(Terrain.GRASS) for position in hexagon(3)},
                       (Hex(-2, 0), Hex(2, 0)))
-        match = Match(world, MatchRules(report_loss_percent=0))
+        match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5))
         match.advance(2_500_000_000)
         match.start_capture(0, Hex(-1, 0))
         match.advance(4_000_000_000)
