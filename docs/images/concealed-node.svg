@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="380" viewBox="0 0 1000 380" role="img" aria-labelledby="title desc">
+  <title id="title">One node, two different stories</title>
+  <desc id="desc">Blue secretly controls node B, but B keeps reporting that it belongs to Red. A paid cross-check asks neighboring node A for evidence. If A is honest and its reply arrives, it can report that Blue controls B.</desc>
+  <rect width="1000" height="380" rx="12" fill="#f4f3ec"/>
+  <text x="500" y="38" fill="#293630" font-family="Arial, sans-serif" font-size="25" font-weight="bold" text-anchor="middle">One node, two different stories</text>
+  <g stroke="#d5d9cd" fill="#ffffff">
+    <rect x="24" y="62" width="466" height="152" rx="9"/>
+    <rect x="510" y="62" width="466" height="152" rx="9"/>
+    <rect x="180" y="253" width="640" height="103" rx="9"/>
+  </g>
+  <g fill="#526b5b" font-family="Arial, sans-serif" font-size="17" letter-spacing="1">
+    <text x="48" y="91">ACTUAL CONTROL</text>
+    <text x="534" y="91">WHAT RED IS TOLD</text>
+  </g>
+  <path d="M 93 111 L 126 130 L 126 168 L 93 187 L 60 168 L 60 130 Z" fill="#366a8b"/>
+  <path d="M 579 111 L 612 130 L 612 168 L 579 187 L 546 168 L 546 130 Z" fill="#a84744"/>
+  <path d="M 228 274 L 252 288 L 252 316 L 228 330 L 204 316 L 204 288 Z" fill="#526b5b"/>
+  <g fill="#ffffff" font-family="Arial, sans-serif" font-size="26" font-weight="bold" text-anchor="middle">
+    <text x="93" y="158">B</text>
+    <text x="579" y="158">B</text>
+    <text x="228" y="311">A</text>
+  </g>
+  <g fill="#293630" font-family="Arial, sans-serif" font-size="23" font-weight="bold">
+    <text x="150" y="134">Blue controls B</text>
+    <text x="636" y="134">B is still friendly</text>
+    <text x="276" y="282">Paid cross-check from A</text>
+  </g>
+  <g fill="#526b5b" font-family="Arial, sans-serif" font-size="19">
+    <text x="150" y="162">Blue takes half of B's compute</text>
+    <text x="150" y="188">and can expand from it.</text>
+    <text x="636" y="162">B keeps its old allegiance</text>
+    <text x="636" y="188">and continues sending reports.</text>
+    <text x="276" y="338">If A is honest and its reply arrives.</text>
+  </g>
+  <text x="276" y="313" fill="#293630" font-family="Arial, sans-serif" font-size="23">“Blue controls B.”</text>
+  <path d="M 743 216 V 232 H 500 V 246" fill="none" stroke="#9cae9c" stroke-width="2" stroke-dasharray="5 5"/>
+  <path d="M 494 240 L 500 248 L 506 240" fill="none" stroke="#9cae9c" stroke-width="2"/>
+</svg>
