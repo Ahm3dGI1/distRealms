@@ -1,5 +1,3 @@
-"""Seeded terrain regions and randomized, reachable starting positions."""
-
 import math
 import random
 
