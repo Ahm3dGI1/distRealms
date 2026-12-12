@@ -47,7 +47,9 @@ class LocalHost:
             channel = Channel(connection)
             if self.started:
                 try:
-                    channel.queue({'type': 'error', 'message': 'This match already has two players.'})
+                    channel.queue(
+                        {'type': 'error', 'message': 'This match already has two players.'}
+                    )
                     channel.flush()
                 except OSError:
                     pass
@@ -59,8 +61,15 @@ class LocalHost:
             if len(self.peers) == 2:
                 self.started = True
                 self.snapshot_ns = 100_000_000
-            channel.queue({'type': 'welcome', 'version': VERSION, 'world': self.world_data,
-                           'phase': self.phase, 'view': view_data(self.match.view_for(player))})
+            channel.queue(
+                {
+                    'type': 'welcome',
+                    'version': VERSION,
+                    'world': self.world_data,
+                    'phase': self.phase,
+                    'view': view_data(self.match.view_for(player)),
+                }
+            )
 
     def _disconnect(self, player):
         channel, _ = self.peers.pop(player)
@@ -87,12 +96,21 @@ class LocalHost:
                     if self.phase == 'playing':
                         response = session.execute(self.match, command)
                     else:
-                        response = {'type': 'result', 'id': command.get('id'), 'ok': False,
-                                    'error': 'The match is not running.'}
+                        response = {
+                            'type': 'result',
+                            'id': command.get('id'),
+                            'ok': False,
+                            'error': 'The match is not running.',
+                        }
                     channel.queue(response)
                 if broadcast and not self.ended:
-                    channel.queue({'type': 'state', 'phase': self.phase,
-                                   'view': view_data(self.match.view_for(player))})
+                    channel.queue(
+                        {
+                            'type': 'state',
+                            'phase': self.phase,
+                            'view': view_data(self.match.view_for(player)),
+                        }
+                    )
                 channel.flush()
             except (OSError, ValueError):
                 self._disconnect(player)

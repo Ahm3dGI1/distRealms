@@ -66,7 +66,7 @@ class PlayerView:
     tick: int
     observations: dict[Hex, Observation]
     reports: tuple[ReceivedReport, ...]
-    operations: tuple["OperationView", ...] = ()
+    operations: tuple['OperationView', ...] = ()
     reserved_slots: int = 0
     capture_cost: int = 40
     capture_ticks: int = 40
@@ -93,7 +93,9 @@ class PlayerView:
         since = self.last_received.get(position, self.source_expected_since.get(position))
         timeout = self.report_timeout_ticks
         if position not in self.last_received:
-            timeout = max(timeout, self.source_transit_ticks.get(position, 0) + self.report_interval_ticks)
+            timeout = max(
+                timeout, self.source_transit_ticks.get(position, 0) + self.report_interval_ticks
+            )
         return since is not None and self.tick - since >= timeout
 
 

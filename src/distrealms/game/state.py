@@ -33,7 +33,11 @@ class NodeState:
     def capacity_owner(self):
         if self.disguised_for is None:
             return self.owner
-        return self.disguised_for if self.concealed_capacity_owner is None else self.concealed_capacity_owner
+        return (
+            self.disguised_for
+            if self.concealed_capacity_owner is None
+            else self.concealed_capacity_owner
+        )
 
 
 @dataclass
@@ -45,15 +49,16 @@ class MatchState:
     winner: int | None = None
 
     @classmethod
-    def from_world(cls, world: World) -> "MatchState":
+    def from_world(cls, world: World) -> 'MatchState':
         if not 2 <= len(world.capitals) <= 4:
-            raise ValueError("A match needs 2 to 4 capitals")
+            raise ValueError('A match needs 2 to 4 capitals')
         capitals = {position: player for player, position in enumerate(world.capitals)}
         players = {player: Player(player) for player in range(len(world.capitals))}
         nodes = {
             position: NodeState(capitals.get(position), capitals.get(position))
-            for position, tile in world.tiles.items() if tile.terrain.passable
+            for position, tile in world.tiles.items()
+            if tile.terrain.passable
         }
         if len(capitals) != len(players) or not capitals.keys() <= nodes.keys():
-            raise ValueError("Capitals must be distinct traversable nodes")
+            raise ValueError('Capitals must be distinct traversable nodes')
         return cls(world, players, nodes)

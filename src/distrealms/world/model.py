@@ -6,10 +6,10 @@ from .hex import Hex
 
 
 class Terrain(StrEnum):
-    GRASS = "Grassland"
-    FOREST = "Forest"
-    HIGHLANDS = "Highlands"
-    WATER = "Water"
+    GRASS = 'Grassland'
+    FOREST = 'Forest'
+    HIGHLANDS = 'Highlands'
+    WATER = 'Water'
 
     @property
     def passable(self) -> bool:
@@ -17,10 +17,10 @@ class Terrain(StrEnum):
 
 
 class Biome(StrEnum):
-    TEMPERATE = "Temperate"
-    DESERT = "Desert"
-    ALPINE = "Alpine"
-    WETLAND = "Wetland"
+    TEMPERATE = 'Temperate'
+    DESERT = 'Desert'
+    ALPINE = 'Alpine'
+    WETLAND = 'Wetland'
 
 
 @dataclass(frozen=True)

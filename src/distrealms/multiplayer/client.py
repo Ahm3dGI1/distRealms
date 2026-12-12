@@ -51,7 +51,11 @@ class MatchClient:
                     self.phase = message['phase']
                 elif kind == 'state':
                     view = read_view(message['view'])
-                    if self.view is None or view.player_id != self.view.player_id or view.tick < self.view.tick:
+                    if (
+                        self.view is None
+                        or view.player_id != self.view.player_id
+                        or view.tick < self.view.tick
+                    ):
                         raise ValueError('Invalid player snapshot.')
                     self.view, self.phase = view, message['phase']
                 elif kind == 'result':

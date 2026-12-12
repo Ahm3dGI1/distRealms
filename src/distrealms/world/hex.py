@@ -6,12 +6,20 @@ class Hex:
     q: int
     r: int
 
-    def neighbors(self) -> tuple["Hex", ...]:
-        return tuple(Hex(self.q + dq, self.r + dr) for dq, dr in (
-            (1, 0), (1, -1), (0, -1), (-1, 0), (-1, 1), (0, 1),
-        ))
+    def neighbors(self) -> tuple['Hex', ...]:
+        return tuple(
+            Hex(self.q + dq, self.r + dr)
+            for dq, dr in (
+                (1, 0),
+                (1, -1),
+                (0, -1),
+                (-1, 0),
+                (-1, 1),
+                (0, 1),
+            )
+        )
 
-    def distance(self, other: "Hex") -> int:
+    def distance(self, other: 'Hex') -> int:
         dq, dr = self.q - other.q, self.r - other.r
         return max(abs(dq), abs(dr), abs(dq + dr))
 

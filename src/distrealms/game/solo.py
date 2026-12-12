@@ -1,5 +1,5 @@
 from .bot import Bot, apply_order
-from .clock import SimulationClock, TICKS_PER_SECOND, TICK_NS
+from .clock import TICK_NS, TICKS_PER_SECOND, SimulationClock
 from .match import Match
 
 
@@ -8,8 +8,14 @@ class SoloMatch(Match):
         if len(world.capitals) != 2:
             raise ValueError('Player-versus-bot matches need exactly two players.')
         super().__init__(world, rules)
-        self.bot = Bot(1, world.tiles, world.seed * 2 + 1,
-                       self.rules.node_income, self.rules.capital_income, self.rules.siphon_percent)
+        self.bot = Bot(
+            1,
+            world.tiles,
+            world.seed * 2 + 1,
+            self.rules.node_income,
+            self.rules.capital_income,
+            self.rules.siphon_percent,
+        )
         self.frame_clock = SimulationClock()
         self.paused = False
 

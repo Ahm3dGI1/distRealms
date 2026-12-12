@@ -39,5 +39,8 @@ class OperationView:
         return not self.confirmed and tick >= self.timeout_tick
 
     def verification_pending(self, tick: int) -> bool:
-        return (not self.confirmed and self.verification_deadline_tick is not None
-                and tick < self.verification_deadline_tick)
+        return (
+            not self.confirmed
+            and self.verification_deadline_tick is not None
+            and tick < self.verification_deadline_tick
+        )

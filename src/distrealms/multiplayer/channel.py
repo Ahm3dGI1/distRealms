@@ -42,7 +42,7 @@ class Channel:
             if boundary > MAX_MESSAGE:
                 raise ConnectionError('Message too large.')
             message = json.loads(self.incoming[:boundary])
-            del self.incoming[:boundary + 1]
+            del self.incoming[: boundary + 1]
             if not isinstance(message, dict):
                 raise ValueError('Expected a message object.')
             messages.append(message)

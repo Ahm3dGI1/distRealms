@@ -1,12 +1,12 @@
-from collections import deque
-from dataclasses import dataclass
 import heapq
 import random
+from collections import deque
+from dataclasses import dataclass
 
 from ..world.hex import Hex
 from .reports import Completion, Inspection, Observation, PlayerKnowledge, Report
-from .state import MatchState
 from .security import ReportSecurity
+from .state import MatchState
 
 
 @dataclass(frozen=True)
@@ -17,7 +17,9 @@ class Transmission:
     reports: tuple[Report, ...]
 
 
-def routes_to_capital(state: MatchState, player_id: int, exclude: Hex | None = None) -> dict[Hex, tuple[Hex, ...]]:
+def routes_to_capital(
+    state: MatchState, player_id: int, exclude: Hex | None = None
+) -> dict[Hex, tuple[Hex, ...]]:
     capital = state.world.capitals[player_id]
     if capital == exclude or not state.nodes[capital].connected_for(player_id):
         return {}
@@ -27,18 +29,25 @@ def routes_to_capital(state: MatchState, player_id: int, exclude: Hex | None = N
         current = queue.popleft()
         for neighbor in current.neighbors():
             node = state.nodes.get(neighbor)
-            if node and neighbor != exclude and node.connected_for(player_id) and neighbor not in routes:
+            if (
+                node
+                and neighbor != exclude
+                and node.connected_for(player_id)
+                and neighbor not in routes
+            ):
                 routes[neighbor] = (neighbor,) + routes[current]
                 queue.append(neighbor)
     return routes
 
 
 class ReportNetwork:
-    def __init__(self, state: MatchState, interval_ticks: int, hop_ticks: int, loss_percent: int = 0):
+    def __init__(
+        self, state: MatchState, interval_ticks: int, hop_ticks: int, loss_percent: int = 0
+    ):
         if min(interval_ticks, hop_ticks) < 1:
-            raise ValueError("Report intervals and hop delays must be positive")
+            raise ValueError('Report intervals and hop delays must be positive')
         if type(loss_percent) is not int or not 0 <= loss_percent <= 100:
-            raise ValueError("Message loss must be an integer from 0 to 100")
+            raise ValueError('Message loss must be an integer from 0 to 100')
         self.state = state
         self.interval_ticks = interval_ticks
         self.hop_ticks = hop_ticks
@@ -59,8 +68,10 @@ class ReportNetwork:
         tick = self.state.tick
         while self.pending and self.pending[0][0] <= tick:
             _, _, packet = heapq.heappop(self.pending)
-            if not all(self.state.nodes[p].connected_for(packet.player_id)
-                       for p in (packet.sender, packet.receiver)):
+            if not all(
+                self.state.nodes[p].connected_for(packet.player_id)
+                for p in (packet.sender, packet.receiver)
+            ):
                 continue
             capital = self.state.world.capitals[packet.player_id]
             for report in packet.reports:
@@ -96,7 +107,9 @@ class ReportNetwork:
         if self.random.randrange(100) < self.loss_percent:
             return
         self.transmission_sequence += 1
-        heapq.heappush(self.pending, (self.state.tick + self.hop_ticks, self.transmission_sequence, packet))
+        heapq.heappush(
+            self.pending, (self.state.tick + self.hop_ticks, self.transmission_sequence, packet)
+        )
 
     def known_transit_ticks(self, player):
         observations = self.knowledge[player].observations
@@ -110,8 +123,10 @@ class ReportNetwork:
                 if neighbor in own and neighbor not in distances:
                     distances[neighbor] = distances[position] + 1
                     queue.append(neighbor)
-        return {position: self.hop_ticks * max(1, distances.get(position, position.distance(capital)))
-                for position in own}
+        return {
+            position: self.hop_ticks * max(1, distances.get(position, position.distance(capital)))
+            for position in own
+        }
 
     def send_completion(self, player: int, observer: Hex, completion: Completion) -> bool:
         route = routes_to_capital(self.state, player).get(observer)
@@ -124,23 +139,32 @@ class ReportNetwork:
     def inspection_route(self, player: int, target: Hex):
         routes = routes_to_capital(self.state, player, exclude=target)
         known = self.knowledge[player].observations
-        sources = sorted(p for p in target.neighbors() if p in routes
-                         and p in known and known[p].owner == player)
+        sources = sorted(
+            p for p in target.neighbors() if p in routes and p in known and known[p].owner == player
+        )
         return routes[sources[0]] if sources else None
 
     def send_inspection(self, player: int, target: Hex, route):
         observer = route[0]
         node = self.state.nodes[target]
-        owner = node.owner if self.state.nodes[observer].owner == player else self._observation(player, observer, target).owner
+        owner = (
+            node.owner
+            if self.state.nodes[observer].owner == player
+            else self._observation(player, observer, target).owner
+        )
         inspection = Inspection(self.sequence + 1, target, observer, owner, self.state.tick)
         self._enqueue(player, observer, route, inspections=(inspection,))
         self._flush()
 
     def _enqueue(self, player, observer, route, completions=(), inspections=()):
-        observations = () if inspections else tuple(
-            (position, self._observation(player, observer, position))
-            for position in (observer, *observer.neighbors())
-            if position in self.state.nodes
+        observations = (
+            ()
+            if inspections
+            else tuple(
+                (position, self._observation(player, observer, position))
+                for position in (observer, *observer.neighbors())
+                if position in self.state.nodes
+            )
         )
         self.sequence += 1
         report = Report(self.sequence, player, route, observations, completions, inspections)
@@ -149,8 +173,14 @@ class ReportNetwork:
 
     def _observation(self, player, observer, position):
         source, node = self.state.nodes[observer], self.state.nodes[position]
-        hiding = (source.disguised_for == player and source.reporting_mode == 'hide_expansion'
-                  and position != observer and node.owner == source.owner)
+        hiding = (
+            source.disguised_for == player
+            and source.reporting_mode == 'hide_expansion'
+            and position != observer
+            and node.owner == source.owner
+        )
         if hiding:
             return Observation(None, observer, self.state.tick)
-        return Observation(node.reported_owner(player), observer, self.state.tick, node.capital_for, node.fortified)
+        return Observation(
+            node.reported_owner(player), observer, self.state.tick, node.capital_for, node.fortified
+        )

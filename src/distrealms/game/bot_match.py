@@ -2,7 +2,7 @@ from collections import Counter, deque
 from dataclasses import dataclass
 
 from .bot import Bot, apply_order
-from .clock import SimulationClock, TICKS_PER_SECOND, TICK_NS
+from .clock import TICK_NS, TICKS_PER_SECOND, SimulationClock
 from .match import Match
 
 
@@ -19,9 +19,17 @@ class BotMatch:
         if len(world.capitals) != 2:
             raise ValueError('Bot matches need exactly two players.')
         self.match = Match(world, rules)
-        self.bots = [Bot(player, world.tiles, world.seed * 2 + player,
-                         self.match.rules.node_income, self.match.rules.capital_income,
-                         self.match.rules.siphon_percent) for player in (0, 1)]
+        self.bots = [
+            Bot(
+                player,
+                world.tiles,
+                world.seed * 2 + player,
+                self.match.rules.node_income,
+                self.match.rules.capital_income,
+                self.match.rules.siphon_percent,
+            )
+            for player in (0, 1)
+        ]
         self.clock = SimulationClock()
         self.events = deque(maxlen=8)
         self.counts = Counter()

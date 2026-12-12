@@ -6,7 +6,6 @@ import random
 from .hex import Hex, hexagon
 from .model import Terrain, Tile, World
 
-
 DEFAULT_RADIUS = 9
 MIN_RADIUS = 5
 MAX_RADIUS = 20
@@ -85,11 +84,9 @@ def choose_capitals(world: World, players: int, rng: random.Random) -> tuple[Hex
         if tile.terrain.passable
     }
     candidates = [
-        position for position, available in space.items()
-        if available >= 10
-        and sum(
-            neighbor in space for neighbor in position.neighbors()
-        ) >= 4
+        position
+        for position, available in space.items()
+        if available >= 10 and sum(neighbor in space for neighbor in position.neighbors()) >= 4
     ]
     rng.shuffle(candidates)
     distances = {}
@@ -98,7 +95,11 @@ def choose_capitals(world: World, players: int, rng: random.Random) -> tuple[Hex
         for candidate in candidates:
             if candidate in chosen:
                 continue
-            if max(space[p] for p in (*chosen, candidate)) - min(space[p] for p in (*chosen, candidate)) > 3:
+            if (
+                max(space[p] for p in (*chosen, candidate))
+                - min(space[p] for p in (*chosen, candidate))
+                > 3
+            ):
                 continue
             suitable = True
             for capital in chosen:
@@ -120,9 +121,9 @@ def choose_capitals(world: World, players: int, rng: random.Random) -> tuple[Hex
 
 def generate_world(seed: int, radius: int = DEFAULT_RADIUS, players: int = 2) -> World:
     if not MIN_RADIUS <= radius <= MAX_RADIUS:
-        raise ValueError(f"Radius must be between {MIN_RADIUS} and {MAX_RADIUS}")
+        raise ValueError(f'Radius must be between {MIN_RADIUS} and {MAX_RADIUS}')
     if not 2 <= players <= 4:
-        raise ValueError("World previews support 2 to 4 players")
+        raise ValueError('World previews support 2 to 4 players')
     rng = random.Random(seed)
     for _ in range(24):
         world = make_terrain(seed, radius, rng)
@@ -136,4 +137,6 @@ def generate_world(seed: int, radius: int = DEFAULT_RADIUS, players: int = 2) ->
                 tile = world.tiles[capital]
                 world.tiles[capital] = Tile(Terrain.GRASS, tile.variant, tile.biome)
             return world
-    raise GenerationError("Could not find suitable starting positions; try another seed or a larger world")
+    raise GenerationError(
+        'Could not find suitable starting positions; try another seed or a larger world'
+    )
