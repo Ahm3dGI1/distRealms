@@ -30,6 +30,8 @@ Capturing any capital ends the match immediately, even if its completion report 
 
 ## Concealed control and accounting
 
+An ordinary node produces 0.25 compute per second; a capital still produces 2 per second. Fractional income is carried exactly between ticks and only whole compute is added to the spendable balance. A concealed ordinary node splits its production into 0.125 per second for each player at the default 50% siphon rate.
+
 Choose open or concealed capture when issuing the order. Only enemy non-capital nodes can be concealed. After confirmation, the attacker can choose Maintain cover or Hide expansion on the node card. Both preserve the source's advertised former allegiance. Hide expansion additionally reports adjacent attacker-controlled nodes as neutral, omitting their capital/defense details from that source's false claim. Other neighbors follow the normal claim rules. There is no arbitrary false-report editor.
 
 The controls and their preview are private to the attacker and follow received knowledge. Their presence does not provide an immediate ownership probe after an unreported loss. Changing policy does not alter already signed messages or reports originating elsewhere. It is a free outward order, with no task-slot cost; outward command travel remains outside the MVP.
@@ -99,7 +101,7 @@ Full-map concealed nodes have a small diamond with the controller's color on its
 
 The terminal interruption shown as `KeyboardInterrupt` is now handled as a clean exit from the game loop, with Pygame cleanup. A local rendering check at 1280 x 800 averaged roughly 5 ms per warm frame on a radius-5 test; this is a measurement on the development machine, not a performance guarantee.
 
-Current validation: 209 tests pass, including player-versus-bot private views and pause/restart, the higher capture cost's affordability, menu navigation and session cleanup, one-time defense rolls, lost-result recovery without rerolling, and delivery of defended outcomes between real local clients. Earlier scenarios cover forwarding, bundled branch loss, long-route wait budgets, policy privacy, signatures and independent discovery. Two separate Pygame clients also completed concealment, hiding expansion, cross-check, reclaim, and fortification using the production two-second hops.
+Current validation: 214 tests pass, including exact quarter-node production and eighth-node siphoning, including player-versus-bot private views and pause/restart, the higher capture cost's affordability, menu navigation and session cleanup, one-time defense rolls, lost-result recovery without rerolling, and delivery of defended outcomes between real local clients. Earlier scenarios cover forwarding, bundled branch loss, long-route wait budgets, policy privacy, signatures and independent discovery. Two separate Pygame clients also completed concealment, hiding expansion, cross-check, reclaim, and fortification using the production two-second hops.
 
 Headless runs exercise several seeds under the new forwarding rules. Some finish while others remain contested at the time limit; completion is not forced. The runner checked integer non-negative balances and production conservation. Results are demonstrations, not balance targets; older benchmarks from the whole-route delivery model are obsolete.
 

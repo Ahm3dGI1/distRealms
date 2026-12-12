@@ -28,7 +28,7 @@ Run `python main.py` to open the menu. Choose a mode, map size and message-loss 
 
 You start with a capital, 50 compute, and two task slots. Wait for the first report to reveal nearby ownership, then select an adjacent neutral node and click **Capture**. Grassland and forest can be claimed; water and highlands cannot.
 
-A capture costs 40 compute, takes four seconds, and occupies one task slot. With 50 starting compute, you need to earn more before expanding again. Each captured node adds 1 compute per second and another task slot; your capital produces 2 compute per second. The capture's occupied slot is released only when its completion report reaches the capital.
+A capture costs 40 compute, takes four seconds, and occupies one task slot. With 50 starting compute, you need to earn more before expanding again. Each ordinary captured node adds 0.25 compute per second (one every four seconds) and another task slot; your capital produces 2 compute per second. Fractional income accumulates without rounding loss. The capture's occupied slot is released only when its completion report reaches the capital.
 
 You can also capture reported enemy nodes. **Fortify** costs 30 compute and gives a node a 30% chance to block each capture, including an attack already underway. Captures still take four seconds. A blocked attempt spends its compute and keeps the slot reserved until its failure report arrives. Incoming attacks are hidden from the defender. Successfully capturing a capital wins immediately and stops the match; use **R** to restart solo, or close and relaunch both shared windows.
 
