@@ -8,6 +8,7 @@ from .cli import arguments
 from .game.match import Match
 from .game.bot_match import BotMatch
 from .game.rules import MatchRules
+from .game.solo import SoloMatch
 from .multiplayer.client import MatchClient
 from .multiplayer.launcher import launch_test
 from .multiplayer.server import LocalHost
@@ -64,7 +65,7 @@ def show_menu(args, error=''):
                     return False
                 if action == 'start':
                     args.seed, args.radius, args.message_loss = menu.seed, menu.radius, menu.message_loss
-                    for name in ('sandbox', 'test_match', 'spectate', 'preview'):
+                    for name in ('vs_bot', 'sandbox', 'test_match', 'spectate', 'preview'):
                         setattr(args, name, menu.selected_mode == name)
                     args.host = args.join = args.menu = False
                     args.players = 2
@@ -133,6 +134,8 @@ def run_game(args):
         caption = 'Bot spectator'
     elif remote is not None:
         caption = f'Shared test - Player {player_id + 1}'
+    elif args.vs_bot:
+        caption = 'Player vs bot'
     else:
         caption = 'Player view'
     pygame.display.set_caption(f'DistRealms - {caption}')
@@ -146,7 +149,7 @@ def run_game(args):
         viewer = SpectatorViewer(screen, world, match)
         viewer.set_perspective(None if args.perspective == 'world' else int(args.perspective) - 1)
     else:
-        match = remote if remote is not None else Match(world, rules)
+        match = remote if remote is not None else (SoloMatch if args.vs_bot else Match)(world, rules)
         viewer = PlayerViewer(screen, world, match.view_for(player_id), shared=remote is not None)
     running = True
     dragging = False
@@ -170,7 +173,7 @@ def run_game(args):
                 match.speed = speed
                 viewer.replace_simulation(world, match)
             else:
-                match = Match(world, rules)
+                match = (SoloMatch if args.vs_bot else Match)(world, rules)
                 viewer.replace_match(world, match.view_for(player_id))
             last_update = time.monotonic_ns()
         except GenerationError:
@@ -193,6 +196,9 @@ def run_game(args):
                         return None if remote is not None else 'menu'
                     elif event.key == pygame.K_r:
                         regenerate()
+                    elif event.key == pygame.K_SPACE and args.vs_bot and match.state.winner is None:
+                        match.paused = not match.paused
+                        viewer.play_enabled = not match.paused
                     elif event.key == pygame.K_f:
                         viewer.camera.fit(viewer.world.radius)
                     elif event.key == pygame.K_g:
@@ -259,7 +265,9 @@ def run_game(args):
                     viewer.sync()
                 else:
                     viewer.view = match.view_for(player_id)
-                    viewer.play_enabled = viewer.view.winner is None
+                    viewer.play_enabled = viewer.view.winner is None and not (args.vs_bot and match.paused)
+                    if args.vs_bot:
+                        viewer.notice = 'Paused / Space: resume' if match.paused else 'Vs bot / Space: pause / Esc: menu'
                 if remote is not None:
                     viewer.play_enabled = remote.active and viewer.view.winner is None
                     viewer.notice = remote.error or remote.notice or ('Waiting for the second player...' if not remote.active else '')

@@ -8,6 +8,7 @@ import pygame
 
 from src.distrealms import app
 from src.distrealms.game.match import Match
+from src.distrealms.game.solo import SoloMatch
 from src.distrealms.world.generation import generate_world
 
 
@@ -45,7 +46,7 @@ class AppExitTests(unittest.TestCase):
         self.assertEqual(menu.call_args.args[1], 'Could not open player windows.')
 
     def test_menu_starts_each_single_window_mode_and_can_return_then_quit(self):
-        for down_count in (0, 2, 3):
+        for down_count in (0, 1, 3, 4):
             with self.subTest(down_count=down_count):
                 choose = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_DOWN)] * down_count
                 choose.append(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
@@ -71,3 +72,25 @@ class AppExitTests(unittest.TestCase):
         remote.close.assert_called_once()
         menu.assert_not_called()
         self.assertFalse(pygame.display.get_init())
+
+    def test_restart_replaces_a_paused_bot_match_with_a_fresh_controller(self):
+        games = []
+
+        def create_game(world, rules):
+            game = SoloMatch(world, rules)
+            games.append(game)
+            return game
+
+        events = [[pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)],
+                  [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r)],
+                  [pygame.event.Event(pygame.QUIT)]]
+        with patch('sys.argv', ['main.py', '--vs-bot', '--seed', '42', '--radius', '5']), \
+                patch('src.distrealms.app.SoloMatch', side_effect=create_game), \
+                patch('pygame.event.get', side_effect=events):
+            app.main()
+        self.assertEqual(len(games), 2)
+        self.assertTrue(games[0].paused)
+        self.assertFalse(games[1].paused)
+        self.assertIsNot(games[0].bot, games[1].bot)
+        self.assertEqual(games[0].state.tick, 0)
+        self.assertEqual(games[1].bot.attempted, {})

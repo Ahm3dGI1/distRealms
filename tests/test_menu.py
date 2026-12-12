@@ -25,14 +25,14 @@ class MenuTests(unittest.TestCase):
 
     def test_select_and_start_each_mode_with_keyboard(self):
         menu = self.menu()
-        for expected in ('sandbox', 'test_match', 'spectate', 'preview'):
+        for expected in ('vs_bot', 'sandbox', 'test_match', 'spectate', 'preview'):
             self.assertEqual(menu.selected_mode, expected)
             self.assertEqual(self.key(menu, pygame.K_RETURN), 'start')
             self.key(menu, pygame.K_DOWN)
 
     def test_seed_validation_stays_in_menu_and_blank_means_random(self):
         menu = self.menu()
-        menu.focus = 4
+        menu.focus = menu.seed_focus
         menu.handle_event(pygame.event.Event(pygame.TEXTINPUT, text='wrong'))
         self.assertIsNone(self.key(menu, pygame.K_RETURN))
         self.assertIn('whole number', menu.error)
@@ -45,14 +45,14 @@ class MenuTests(unittest.TestCase):
     def test_settings_clamp_and_do_not_mutate_launch_arguments(self):
         args = SimpleNamespace(seed=42, radius=9, message_loss=10)
         menu = MenuView(pygame.Surface((800, 600)), args)
-        menu.focus = 5
+        menu.focus = menu.radius_focus
         for _ in range(30):
             self.key(menu, pygame.K_RIGHT)
         self.assertEqual(menu.radius, 20)
         for _ in range(30):
             self.key(menu, pygame.K_LEFT)
         self.assertEqual(menu.radius, 5)
-        menu.focus = 6
+        menu.focus = menu.loss_focus
         for _ in range(30):
             self.key(menu, pygame.K_RIGHT)
         self.assertEqual(menu.message_loss, 100)
@@ -64,7 +64,7 @@ class MenuTests(unittest.TestCase):
     def test_click_mode_and_start(self):
         menu = self.menu()
         click = lambda rect: pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=rect.center)
-        menu.handle_event(click(menu.mode_buttons[2]))
+        menu.handle_event(click(menu.mode_buttons[3]))
         self.assertEqual(menu.selected_mode, 'spectate')
         self.assertEqual(menu.handle_event(click(menu.start_button)), 'start')
         self.assertEqual(menu.handle_event(click(menu.quit_button)), 'quit')
@@ -73,10 +73,10 @@ class MenuTests(unittest.TestCase):
         menu = self.menu()
         self.key(menu, pygame.K_TAB)
         self.assertEqual(self.key(menu, pygame.K_RETURN), 'start')
-        self.assertEqual(menu.selected_mode, 'test_match')
+        self.assertEqual(menu.selected_mode, 'sandbox')
         menu.focus = 0
         self.key(menu, pygame.K_TAB, pygame.KMOD_SHIFT)
-        self.assertEqual(menu.focus, 8)
+        self.assertEqual(menu.focus, menu.quit_focus)
         self.assertEqual(self.key(menu, pygame.K_RETURN), 'quit')
         self.assertEqual(self.key(menu, pygame.K_ESCAPE), 'quit')
 

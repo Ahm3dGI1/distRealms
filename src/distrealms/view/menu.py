@@ -6,6 +6,7 @@ from .theme import CARD, DARK, EDGE, GOLD, GREEN, INK, MUTED, PAPER, font
 
 
 MODES = (
+    ('vs_bot', 'Play vs bot', 'Play a full match against a computer opponent.'),
     ('sandbox', 'Sandbox', 'Explore and experiment. No active opponent.'),
     ('test_match', 'Two-player local test', 'Two player windows on this computer.'),
     ('spectate', 'Watch bots', 'Watch two opponents explore, deceive and compete.'),
@@ -23,6 +24,11 @@ class MenuView:
         self.message_loss = args.message_loss
         self.error = ''
         self.focus = self.mode_index
+        self.seed_focus = len(MODES)
+        self.radius_focus = self.seed_focus + 1
+        self.loss_focus = self.seed_focus + 2
+        self.start_focus = self.seed_focus + 3
+        self.quit_focus = self.seed_focus + 4
         self.title = font(42, serif=True)
         self.heading = font(18, bold=True)
         self.body = font(15)
@@ -43,7 +49,7 @@ class MenuView:
         gap = 24
         available = width - margin * 2 - gap
         left_width = round(available * 0.56)
-        top = 174
+        top = 154
         self.modes_rect = pygame.Rect(margin, top, left_width, height - top - 48)
         self.settings_rect = pygame.Rect(self.modes_rect.right + gap, top,
                                          available - left_width, 274)
@@ -72,7 +78,7 @@ class MenuView:
             self.seed
         except ValueError:
             self.error = 'Use a whole number for the seed, or leave it blank.'
-            self.focus = 4
+            self.focus = self.seed_focus
             return None
         self.error = ''
         return 'start'
@@ -80,7 +86,7 @@ class MenuView:
     def handle_event(self, event):
         if event.type == pygame.QUIT:
             return 'quit'
-        if event.type == pygame.TEXTINPUT and self.focus == 4:
+        if event.type == pygame.TEXTINPUT and self.focus == self.seed_focus:
             self.seed_text = (self.seed_text + event.text)[:24]
             self.error = ''
         elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
@@ -90,15 +96,15 @@ class MenuView:
                     self.mode_index = self.focus = index
                     return None
             if self.seed_rect.collidepoint(point):
-                self.focus = 4
+                self.focus = self.seed_focus
             elif self.start_button.collidepoint(point):
-                self.focus = 7
+                self.focus = self.start_focus
                 return self.start()
             elif self.quit_button.collidepoint(point):
                 return 'quit'
             for focus, buttons, attr, step, low, high in (
-                    (5, self.radius_buttons, 'radius', 1, 5, 20),
-                    (6, self.loss_buttons, 'message_loss', 5, 0, 100)):
+                    (self.radius_focus, self.radius_buttons, 'radius', 1, 5, 20),
+                    (self.loss_focus, self.loss_buttons, 'message_loss', 5, 0, 100)):
                 for direction, rect in zip((-1, 1), buttons):
                     if rect.collidepoint(point):
                         self.focus = focus
@@ -111,17 +117,17 @@ class MenuView:
                 self.focus = (self.focus + step) % len(self.focus_rects)
             elif event.key in (pygame.K_UP, pygame.K_DOWN):
                 step = 1 if event.key == pygame.K_DOWN else -1
-                if self.focus < 4:
+                if self.focus < len(MODES):
                     self.mode_index = self.focus = (self.focus + step) % len(MODES)
                 else:
                     self.focus = (self.focus + step) % len(self.focus_rects)
             elif event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-                if self.focus < 4:
+                if self.focus < len(MODES):
                     self.mode_index = self.focus
-                return 'quit' if self.focus == 8 else self.start()
-            elif event.key == pygame.K_SPACE and self.focus < 4:
+                return 'quit' if self.focus == self.quit_focus else self.start()
+            elif event.key == pygame.K_SPACE and self.focus < len(MODES):
                 self.mode_index = self.focus
-            elif self.focus == 4:
+            elif self.focus == self.seed_focus:
                 if event.key == pygame.K_BACKSPACE:
                     self.seed_text = self.seed_text[:-1]
                     self.error = ''
@@ -130,9 +136,9 @@ class MenuView:
                     self.error = ''
             elif event.key in (pygame.K_LEFT, pygame.K_RIGHT):
                 direction = 1 if event.key == pygame.K_RIGHT else -1
-                if self.focus == 5:
+                if self.focus == self.radius_focus:
                     self.radius = max(5, min(20, self.radius + direction))
-                elif self.focus == 6:
+                elif self.focus == self.loss_focus:
                     self.message_loss = max(0, min(100, self.message_loss + direction * 5))
         return None
 
@@ -208,11 +214,11 @@ class MenuView:
             self.text(label, (rect.x, rect.y - 20), MUTED, self.small)
         pygame.draw.rect(self.screen, PAPER, self.seed_rect, border_radius=5)
         pygame.draw.rect(self.screen, EDGE, self.seed_rect, 1, border_radius=5)
-        seed_label = self.seed_text or ('Type a seed' if self.focus == 4 else 'Random each match')
+        seed_label = self.seed_text or ('Type a seed' if self.focus == self.seed_focus else 'Random each match')
         while self.body.size(seed_label)[0] > self.seed_rect.width - 24:
             seed_label = seed_label[1:]
         self.text(seed_label, (self.seed_rect.x + 10, self.seed_rect.y + 7), INK if self.seed_text else MUTED)
-        if self.focus == 4 and int(seconds * 2) % 2 == 0:
+        if self.focus == self.seed_focus and int(seconds * 2) % 2 == 0:
             cursor = self.seed_rect.x + 11 + self.body.size(self.seed_text[-len(seed_label):])[0]
             pygame.draw.line(self.screen, GREEN, (cursor, self.seed_rect.y + 8), (cursor, self.seed_rect.bottom - 8))
         for rect, buttons, value in ((self.radius_rect, self.radius_buttons, str(self.radius)),
@@ -221,7 +227,7 @@ class MenuView:
                 self.button(button, label)
             image = self.body.render(value, True, INK)
             self.screen.blit(image, image.get_rect(center=rect.center))
-        start_label = {'sandbox': 'Open sandbox', 'test_match': 'Open player windows',
+        start_label = {'vs_bot': 'Play vs bot', 'sandbox': 'Open sandbox', 'test_match': 'Open player windows',
                        'spectate': 'Watch match', 'preview': 'Preview world'}[self.selected_mode]
         self.button(self.start_button, start_label + '  [Enter]', primary=True)
         self.button(self.quit_button, 'Quit')
