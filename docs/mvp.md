@@ -46,15 +46,15 @@ A more expensive direct-inspection action is deferred unless playtesting shows t
 
 ## Existing support kept in scope
 
-- One fortification level and immediate capital-capture victory.
+- One fortification level with a 30% chance to block a capture, and immediate victory when a capital capture succeeds.
 - Seeded hex maps, fixed two-player capital separation, and fog based on reported coverage.
 - Message loss, heartbeats, timeouts, status recovery, signatures, and duplicate handling beneath the main loop.
 - Two-window local multiplayer testing and read-only bot spectating.
 
 ## Deferred
 
-Quarantine, quorum voting, consensus, leader election, key-management gameplay, research, broad sabotage, and arbitrary false-report editing are not MVP requirements. Different production-node classes, human-versus-bot play, menus, and internet multiplayer also remain later work.
+Quarantine, quorum voting, consensus, leader election, key-management gameplay, research, broad sabotage, and arbitrary false-report editing are not MVP requirements. Different production-node classes, human-versus-bot play, and internet multiplayer also remain later work.
 
-The core mechanics are implemented, but this is not yet a finished standalone game. Default solo play is a sandbox with no active opponent; two-window testing and bot spectating exercise the opposed loop.
+The core mechanics are implemented, but this is not yet a finished standalone game. The main menu selects a sandbox, two-window testing, bot spectating or a world preview. Sandbox play has no active opponent; two-window testing and bot spectating exercise the opposed loop.
 
 Playtest acceptance should focus on whether players can understand stale versus missing information, find a workable investigation/recovery path, and gain a useful advantage from concealment. Match pacing, investigation workload, and whether a second discovery action is necessary still need human evaluation. A scripted demonstration explains the mechanics but does not establish those outcomes.

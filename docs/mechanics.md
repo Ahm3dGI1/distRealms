@@ -1,6 +1,6 @@
 # Gameplay rules and validation
 
-Current checkpoint: 2026-12-12. The reduced MVP is defined in [mvp.md](mvp.md). These are implemented rules, with provisional costs and timings in `MatchRules`. The main menu is deferred. Normal play starts through `main.py`; two-player play uses `--test-match`, and autonomous spectator matches use `--spectate`.
+Current checkpoint: 2026-12-12. The reduced MVP is defined in [mvp.md](mvp.md). These are implemented rules, with provisional costs and timings in `MatchRules`. `main.py` opens the main menu, with mode, seed, map-size and message-loss settings. Direct launches use `--sandbox`, `--preview`, `--test-match` or `--spectate`. Esc returns to the menu in single-window modes. Shared player windows close on Esc, ending that test; the launching menu returns once both windows close.
 
 Two-player generation now uses an exact geometric separation of `max(6, floor(1.5 * radius))` hexes between capitals. This is 7, 10, and 13 hexes at radii 5, 7, and 9 respectively. Terrain routes may be longer. Placement still varies with the seed and retains connected-land and expansion-space checks. The existing walking-distance rules for 3-4 starting capitals remain unchanged. Seeds can produce different worlds from older versions after this placement change.
 
@@ -8,9 +8,9 @@ Two-player generation now uses an exact geometric separation of `max(6, floor(1.
 
 | Action | Cost | Task slots | Timing |
 | --- | --- | --- | --- |
-| Capture / reclaim | 20 compute | 1 until confirmation | 4 seconds, plus reported fortification |
+| Capture / reclaim | 20 compute | 1 until confirmation | 4 seconds; fortified targets can block the attempt |
 | Capture concealed | 20 compute | 1 until confirmation | Same as an open capture |
-| Fortify | 30 compute | None | Immediate protection; adds 4 seconds to captures |
+| Fortify | 30 compute | None | Immediate protection; 30% chance to block each capture |
 | Check status | 5 compute | None | Reply takes normal route delay and can be lost |
 | Cross-check | 10 compute | None | Reply takes normal route delay and can be lost; Route-aware request cooldown, at least 8 seconds |
 
@@ -20,7 +20,9 @@ When several reported-owned neighbors are available, the first in coordinate ord
 
 Each capture records the target's expected owner. If that owner changes before completion, the attempt fails without overwriting the newer owner. Losing the launch node also stops the work. Started captures are not refunded. Simultaneous results resolve in operation-ID order.
 
-Fortification is a single level. It applies to a capture already underway, but does not announce that attack to the defender. The attacker's displayed finish time is an estimate based on its report when the order started; new protection can leave it awaiting a result longer. Open capture removes fortification. Concealed capture preserves it so its disappearance cannot expose the takeover.
+Fortification is a single level. It gives each capture a 30% chance of failure instead of adding time: the operation still resolves after four seconds. Defense is checked once at resolution, including fortification installed while the capture was underway. Open captures, concealed captures, reclamation and capital attacks use the same rule. A blocked attack spends its compute and keeps its task slot until the failure report arrives. Ownership and existing concealment remain unchanged, and a blocked capital attack does not end the match.
+
+Capture rolls use a seeded random stream separate from report loss. A status check resends the stored outcome; it does not roll again. The attacker sees a chance based on its received fortification report, which may be stale. Incoming attacks remain hidden from the defender. A successful open capture removes fortification; a successful concealed capture preserves it so its disappearance cannot expose the takeover.
 
 A fortification order sent to a secretly lost node spends compute but has no effect. The command response does not reveal the compromise. Confirmation of ordinary owned-node defenses arrives in subsequent reports.
 
@@ -95,7 +97,7 @@ Full-map concealed nodes have a small diamond with the controller's color on its
 
 The terminal interruption shown as `KeyboardInterrupt` is now handled as a clean exit from the game loop, with Pygame cleanup. A local rendering check at 1280 x 800 averaged roughly 5 ms per warm frame on a radius-5 test; this is a measurement on the development machine, not a performance guarantee.
 
-Current validation: 170 tests pass. New scenarios cover forwarding at each relay, bundled branch loss, independent sibling branches, long-route wait budgets, source/signature preservation, local false claims, private controls, and independent discovery. Real host/client tests exercise the policy commands. Two separate Pygame clients also completed concealment, hiding expansion, cross-check, reclaim, and fortification using the production two-second hops.
+Current validation: 199 tests pass, including menu navigation and session cleanup, one-time defense rolls, lost-result recovery without rerolling, and delivery of defended outcomes between real local clients. Earlier scenarios cover forwarding, bundled branch loss, long-route wait budgets, policy privacy, signatures and independent discovery. Two separate Pygame clients also completed concealment, hiding expansion, cross-check, reclaim, and fortification using the production two-second hops.
 
 Headless runs exercise several seeds under the new forwarding rules. Some finish while others remain contested at the time limit; completion is not forced. The runner checked integer non-negative balances and production conservation. Results are demonstrations, not balance targets; older benchmarks from the whole-route delivery model are obsolete.
 
