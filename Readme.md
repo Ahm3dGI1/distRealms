@@ -2,7 +2,7 @@
 
 A real-time strategy prototype built with Python and Pygame, inspired by distributed systems. Expand from a capital across a hex map, capture nodes, and spend their compute on operations. Your view of ownership comes from reports that can arrive late or get lost.
 
-This is an early MVP. You can explore a solo map, play a two-player match in separate windows on the same computer, or watch two autonomous bots. There is no human-versus-bot mode or main menu yet.
+This is an early MVP. The default launch is a sandbox: opposing capitals do not act. Use `--test-match` to play both sides in separate windows on the same computer, or `--spectate` to watch two autonomous bots. Human-versus-bot play, connections between different computers, and a main menu are not available yet.
 
 ## Setup
 
