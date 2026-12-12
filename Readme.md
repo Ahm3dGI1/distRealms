@@ -2,7 +2,7 @@
 
 A real-time strategy prototype built with Python and Pygame, inspired by distributed systems. Expand from a capital across a hex map, capture nodes, and spend their compute on operations. Your view of ownership comes from reports that can arrive late or get lost.
 
-This is an early MVP. The main menu offers a sandbox, two-player testing on the same computer, bot spectating and a world preview. The sandbox has no active opponent. Human-versus-bot play and connections between different computers are not available yet.
+This is an early MVP. The main menu offers a match against a bot, a sandbox, two-player testing on the same computer, bot spectating and a world preview. The sandbox has no active opponent. Connections between different computers are not available yet.
 
 ## Setup
 
@@ -24,9 +24,11 @@ On macOS or Linux, use `python3 -m venv .venv`, then `.venv/bin/python` in place
 
 Run `python main.py` to open the menu. Choose a mode, map size and message-loss setting; leave the seed blank for a random world. Press **Esc** during a single-window game to return to the menu. In a shared test, Esc closes that player window and ends the match; close both player windows to return to the original menu.
 
+**Play vs bot** starts a match against one computer opponent. You are Player 1; the bot receives only its own reports and cannot see through your fog. **Space** pauses both sides and disables orders until resumed. **R** starts a new match with fresh bot memory. To launch directly, use `python main.py --vs-bot`.
+
 You start with a capital, 50 compute, and two task slots. Wait for the first report to reveal nearby ownership, then select an adjacent neutral node and click **Capture**. Grassland and forest can be claimed; water and highlands cannot.
 
-A capture costs 20 compute, takes four seconds, and occupies one task slot. Each captured node adds 1 compute per second and another task slot; your capital produces 2 compute per second. The capture's occupied slot is released only when its completion report reaches the capital.
+A capture costs 40 compute, takes four seconds, and occupies one task slot. With 50 starting compute, you need to earn more before expanding again. Each captured node adds 1 compute per second and another task slot; your capital produces 2 compute per second. The capture's occupied slot is released only when its completion report reaches the capital.
 
 You can also capture reported enemy nodes. **Fortify** costs 30 compute and gives a node a 30% chance to block each capture, including an attack already underway. Captures still take four seconds. A blocked attempt spends its compute and keeps the slot reserved until its failure report arrives. Incoming attacks are hidden from the defender. Successfully capturing a capital wins immediately and stops the match; use **R** to restart solo, or close and relaunch both shared windows.
 
@@ -51,6 +53,7 @@ Reports use per-node signatures and replay checks. These establish their origin,
 | F | Fit the whole map |
 | G | Toggle the hex grid |
 | L | Open or close the signal log |
+| Space | Pause or resume a player-versus-bot match |
 | R | Generate a new world in solo mode |
 | Esc | Return to the menu; close a shared player window or the menu itself |
 
@@ -60,7 +63,7 @@ To use a fixed map, change its size, or adjust report loss:
 .\.venv\Scripts\python.exe main.py --seed 42 --radius 9 --message-loss 0
 ```
 
-Radius ranges from 5 to 20; the default is 9. Loss accepts 0–100 percent. Settings passed without a mode prefill the menu. Use `--sandbox`, `--preview`, `--spectate` or `--test-match` to launch directly, or `--help` for all options. The `--players` option places 2–4 capitals in direct sandbox/preview mode; it does not add AI players. Menu launches use two players.
+Radius ranges from 5 to 20; the default is 9. Loss accepts 0–100 percent. Settings passed without a mode prefill the menu. Use `--vs-bot`, `--sandbox`, `--preview`, `--spectate` or `--test-match` to launch directly, or `--help` for all options. The `--players` option places 2–4 capitals in direct sandbox/preview mode; it does not add AI players. Menu launches use two players.
 
 Two-player capitals have a fixed hex separation for each map size: 7 hexes at radius 5 and 13 at radius 9. Positions still change between worlds; terrain can make the walking route longer.
 

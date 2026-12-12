@@ -1,6 +1,6 @@
 # Gameplay rules and validation
 
-Current checkpoint: 2026-12-12. The reduced MVP is defined in [mvp.md](mvp.md). These are implemented rules, with provisional costs and timings in `MatchRules`. `main.py` opens the main menu, with mode, seed, map-size and message-loss settings. Direct launches use `--sandbox`, `--preview`, `--test-match` or `--spectate`. Esc returns to the menu in single-window modes. Shared player windows close on Esc, ending that test; the launching menu returns once both windows close.
+Current checkpoint: 2026-12-12. The reduced MVP is defined in [mvp.md](mvp.md). These are implemented rules, with provisional costs and timings in `MatchRules`. `main.py` opens the main menu, with mode, seed, map-size and message-loss settings. Direct launches use `--vs-bot`, `--sandbox`, `--preview`, `--test-match` or `--spectate`. Esc returns to the menu in single-window modes. Shared player windows close on Esc, ending that test; the launching menu returns once both windows close.
 
 Two-player generation now uses an exact geometric separation of `max(6, floor(1.5 * radius))` hexes between capitals. This is 7, 10, and 13 hexes at radii 5, 7, and 9 respectively. Terrain routes may be longer. Placement still varies with the seed and retains connected-land and expansion-space checks. The existing walking-distance rules for 3-4 starting capitals remain unchanged. Seeds can produce different worlds from older versions after this placement change.
 
@@ -8,8 +8,8 @@ Two-player generation now uses an exact geometric separation of `max(6, floor(1.
 
 | Action | Cost | Task slots | Timing |
 | --- | --- | --- | --- |
-| Capture / reclaim | 20 compute | 1 until confirmation | 4 seconds; fortified targets can block the attempt |
-| Capture concealed | 20 compute | 1 until confirmation | Same as an open capture |
+| Capture / reclaim | 40 compute | 1 until confirmation | 4 seconds; fortified targets can block the attempt |
+| Capture concealed | 40 compute | 1 until confirmation | Same as an open capture |
 | Fortify | 30 compute | None | Immediate protection; 30% chance to block each capture |
 | Check status | 5 compute | None | Reply takes normal route delay and can be lost |
 | Cross-check | 10 compute | None | Reply takes normal route delay and can be lost; Route-aware request cooldown, at least 8 seconds |
@@ -91,13 +91,15 @@ The runner uses the same autonomous bots as spectator mode. Each bot receives on
 
 The bots think once per three simulated seconds while the match advances in fixed 100 ms steps. Investigation requests are rate-limited so they do not consume every decision. They recover overdue results, with priority when all slots are held. With free slots, recovery decisions are spaced at least nine seconds apart so they can keep expanding. Speed changes simulation time, and pausing does not accumulate catch-up time. Bot behavior is independent of render frame rate and spectator perspective.
 
+Player-versus-bot mode uses the same policy for Player 2 and the ordinary player view for the human. The opponent receives only its own `PlayerView` and public terrain. Space pauses both sides and disables player commands; R recreates both the match and the bot's decision memory. The human cannot switch to an omniscient or opposing perspective.
+
 In spectator mode, `1`, `2`, and `3` select either private view or the actual full map. The full map shows active attack links and a bot decision log. Private views show only that bot's reports, fog, and operations. Spectators cannot capture, fortify, investigate, or verify on a bot's behalf. `Space` pauses, brackets change speed, and `R` generates a new match. The bots are baseline heuristic opponents, not a learned or optimal policy; human-versus-bot mode remains unimplemented.
 
 Full-map concealed nodes have a small diamond with the controller's color on its outline and the former allegiance at its center. Ongoing captures have a thin progress ring; concealed attempts use dashed links. These markers show actual state only in the full-map spectator view. Private perspectives never use this information. No extra labels are placed on every hex; the selected-node card explains concealed ownership in words.
 
 The terminal interruption shown as `KeyboardInterrupt` is now handled as a clean exit from the game loop, with Pygame cleanup. A local rendering check at 1280 x 800 averaged roughly 5 ms per warm frame on a radius-5 test; this is a measurement on the development machine, not a performance guarantee.
 
-Current validation: 199 tests pass, including menu navigation and session cleanup, one-time defense rolls, lost-result recovery without rerolling, and delivery of defended outcomes between real local clients. Earlier scenarios cover forwarding, bundled branch loss, long-route wait budgets, policy privacy, signatures and independent discovery. Two separate Pygame clients also completed concealment, hiding expansion, cross-check, reclaim, and fortification using the production two-second hops.
+Current validation: 209 tests pass, including player-versus-bot private views and pause/restart, the higher capture cost's affordability, menu navigation and session cleanup, one-time defense rolls, lost-result recovery without rerolling, and delivery of defended outcomes between real local clients. Earlier scenarios cover forwarding, bundled branch loss, long-route wait budgets, policy privacy, signatures and independent discovery. Two separate Pygame clients also completed concealment, hiding expansion, cross-check, reclaim, and fortification using the production two-second hops.
 
 Headless runs exercise several seeds under the new forwarding rules. Some finish while others remain contested at the time limit; completion is not forced. The runner checked integer non-negative balances and production conservation. Results are demonstrations, not balance targets; older benchmarks from the whole-route delivery model are obsolete.
 
