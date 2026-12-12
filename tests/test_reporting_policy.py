@@ -1,10 +1,9 @@
 import json
 import unittest
 
-from tests.support import compromised_match
-from tests.support import border_match
 from src.distrealms.multiplayer.codec import read_view, view_data
 from src.distrealms.world.hex import Hex
+from tests.support import border_match, compromised_match
 
 
 class ReportingPolicyTests(unittest.TestCase):
@@ -31,7 +30,9 @@ class ReportingPolicyTests(unittest.TestCase):
         self.assertIsNone(defender.observations[frontier].owner)
         self.assertEqual(defender.observations[source].owner, 1)
         self.assertEqual(attacker.observations[frontier].owner, 0)
-        false_report = next(r.report for r in reversed(defender.reports) if r.report.route[0] == source)
+        false_report = next(
+            r.report for r in reversed(defender.reports) if r.report.route[0] == source
+        )
         self.assertTrue(match.network.security.verify(false_report))
         self.assertEqual(dict(false_report.observations)[frontier].observer, source)
         self.assertEqual(read_view(json.loads(json.dumps(view_data(attacker)))), attacker)
@@ -53,8 +54,12 @@ class ReportingPolicyTests(unittest.TestCase):
     def test_configuring_reports_does_not_rewrite_already_signed_messages(self):
         match = compromised_match()
         source = Hex(0, 0)
-        pending = [report for _, _, packet in match.network.pending for report in packet.reports
-                   if report.player_id == 1 and report.route[0] == source]
+        pending = [
+            report
+            for _, _, packet in match.network.pending
+            for report in packet.reports
+            if report.player_id == 1 and report.route[0] == source
+        ]
         self.assertTrue(pending)
         old = pending[0]
         claims = old.observations
@@ -65,8 +70,12 @@ class ReportingPolicyTests(unittest.TestCase):
     def test_foreign_or_invalid_policy_orders_are_rejected_without_charging(self):
         match = compromised_match()
         balances = [p.compute for p in match.state.players.values()]
-        for player, target, mode in ((1, Hex(0, 0), 'hide_expansion'), (99, Hex(0, 0), 'cover'),
-                                     (0, Hex(-1, 0), 'cover'), (0, Hex(0, 0), 'invent_capital')):
+        for player, target, mode in (
+            (1, Hex(0, 0), 'hide_expansion'),
+            (99, Hex(0, 0), 'cover'),
+            (0, Hex(-1, 0), 'cover'),
+            (0, Hex(0, 0), 'invent_capital'),
+        ):
             with self.assertRaises(ValueError):
                 match.set_reporting(player, target, mode)
         self.assertEqual([p.compute for p in match.state.players.values()], balances)

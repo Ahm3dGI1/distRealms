@@ -14,7 +14,9 @@ class LauncherTests(unittest.TestCase):
         self.host = Mock(started=False, port=49720)
         self.thread = Mock()
         host_patch = patch('src.distrealms.multiplayer.launcher.LocalHost', return_value=self.host)
-        thread_patch = patch('src.distrealms.multiplayer.launcher.threading.Thread', return_value=self.thread)
+        thread_patch = patch(
+            'src.distrealms.multiplayer.launcher.threading.Thread', return_value=self.thread
+        )
         process_patch = patch('src.distrealms.multiplayer.launcher.subprocess.Popen')
         for patcher in (host_patch, thread_patch, process_patch):
             self.addCleanup(patcher.stop)
@@ -23,7 +25,10 @@ class LauncherTests(unittest.TestCase):
         self.start_process = process_patch.start()
 
     def test_both_windows_failing_immediately_is_reported(self):
-        self.start_process.side_effect = [Mock(poll=Mock(return_value=1)), Mock(poll=Mock(return_value=1))]
+        self.start_process.side_effect = [
+            Mock(poll=Mock(return_value=1)),
+            Mock(poll=Mock(return_value=1)),
+        ]
         with self.assertRaisesRegex(RuntimeError, 'player window could not start'):
             launch_test(self.world, self.rules)
         self.host.stop_event.set.assert_called_once()

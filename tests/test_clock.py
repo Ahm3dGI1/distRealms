@@ -27,11 +27,11 @@ class ClockTests(unittest.TestCase):
 
     def test_invalid_time_does_not_change_the_accumulator(self):
         clock = SimulationClock(pending_ns=50)
-        for elapsed in (-1, 0.5, float("nan"), True):
+        for elapsed in (-1, 0.5, float('nan'), True):
             with self.subTest(elapsed=elapsed), self.assertRaises(ValueError):
                 clock.advance(elapsed)
         self.assertEqual(clock.pending_ns, 50)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

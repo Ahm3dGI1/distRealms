@@ -1,7 +1,7 @@
 import socket
 import unittest
 
-from src.distrealms.multiplayer.channel import Channel, MAX_MESSAGE
+from src.distrealms.multiplayer.channel import MAX_MESSAGE, Channel
 
 
 class ChannelTests(unittest.TestCase):

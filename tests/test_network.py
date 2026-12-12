@@ -9,7 +9,7 @@ from tests.support import advance_network, make_network
 class NetworkTests(unittest.TestCase):
     def test_complete_loss_preserves_old_map_and_drops_completions_too(self):
         network = make_network(loss_percent=100)
-        self.assertTrue(network.send_completion(0, Hex(2, 0), Completion(1, Hex(2, 0), "captured")))
+        self.assertTrue(network.send_completion(0, Hex(2, 0), Completion(1, Hex(2, 0), 'captured')))
         advance_network(network, 50)
         knowledge = network.knowledge[0]
         self.assertEqual(set(knowledge.observations), {Hex(0, 0)})
@@ -24,7 +24,9 @@ class NetworkTests(unittest.TestCase):
         self.assertEqual(first.pending, second.pending)
         reliable = make_network(0)
         advance_network(reliable, 100)
-        self.assertLess(len(first.knowledge[0].seen_reports), len(reliable.knowledge[0].seen_reports))
+        self.assertLess(
+            len(first.knowledge[0].seen_reports), len(reliable.knowledge[0].seen_reports)
+        )
         self.assertGreater(len(first.knowledge[0].seen_reports), 0)
 
     def test_invalid_loss_rates_are_rejected(self):
@@ -34,7 +36,7 @@ class NetworkTests(unittest.TestCase):
 
     def test_completion_follows_the_return_route_and_is_not_repeated_by_heartbeats(self):
         network = make_network()
-        result = Completion(1, Hex(2, 0), "captured")
+        result = Completion(1, Hex(2, 0), 'captured')
         self.assertTrue(network.send_completion(0, Hex(2, 0), result))
         advance_network(network, 9)
         self.assertEqual(network.knowledge[0].completions, {})
@@ -49,7 +51,9 @@ class NetworkTests(unittest.TestCase):
     def test_a_disconnected_node_cannot_deliver_a_completion(self):
         network = make_network()
         network.state.nodes[Hex(1, 0)].owner = 1
-        self.assertFalse(network.send_completion(0, Hex(2, 0), Completion(1, Hex(2, 0), "captured")))
+        self.assertFalse(
+            network.send_completion(0, Hex(2, 0), Completion(1, Hex(2, 0), 'captured'))
+        )
         advance_network(network, 30)
         self.assertEqual(network.knowledge[0].completions, {})
 
@@ -108,10 +112,13 @@ class NetworkTests(unittest.TestCase):
         observation = network.knowledge[0].observations[Hex(3, 0)]
         self.assertEqual(observation.owner, 1)
         self.assertEqual(observation.observer, Hex(2, 0))
-        report = next(received.report for received in reversed(network.knowledge[0].reports)
-                      if received.report.route[0] == Hex(2, 0))
+        report = next(
+            received.report
+            for received in reversed(network.knowledge[0].reports)
+            if received.report.route[0] == Hex(2, 0)
+        )
         self.assertNotIn(Hex(1, 0), report.route)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

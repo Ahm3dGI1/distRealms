@@ -28,7 +28,9 @@ class SpectatorTests(unittest.TestCase):
         self.viewer = SpectatorViewer(self.screen, self.world, self.simulation)
 
     def test_concealed_markers_are_visible_only_in_the_full_map(self):
-        target = next(p for p, node in self.simulation.match.state.nodes.items() if node.owner is None)
+        target = next(
+            p for p, node in self.simulation.match.state.nodes.items() if node.owner is None
+        )
         node = self.simulation.match.state.nodes[target]
         node.owner, node.disguised_for = 0, 1
         self.viewer.camera.fit(self.world.radius)
@@ -59,7 +61,9 @@ class SpectatorTests(unittest.TestCase):
     def test_spectator_cannot_submit_gameplay_actions(self):
         self.simulation.advance(5_000_000_000)
         self.viewer.set_perspective(0)
-        self.viewer.selected = next(p for p, o in self.viewer.observations.items() if o.owner is None)
+        self.viewer.selected = next(
+            p for p, o in self.viewer.observations.items() if o.owner is None
+        )
         before = len(self.simulation.match.operations)
         self.assertIsNone(self.viewer.handle_click(self.viewer.capture_button.center))
         self.assertIsNone(self.viewer.node_action_at(self.viewer.fortify_button.center))
@@ -79,8 +83,9 @@ class SpectatorTests(unittest.TestCase):
 
     def test_truth_and_opponent_orders_are_not_drawn_in_a_private_view(self):
         self.simulation.advance(5_000_000_000)
-        opponent_target = next(p for p, o in self.simulation.view_for(1).observations.items()
-                               if o.owner is None)
+        opponent_target = next(
+            p for p, o in self.simulation.view_for(1).observations.items() if o.owner is None
+        )
         self.simulation.match.start_capture(1, opponent_target)
         self.viewer.set_perspective(0)
         self.viewer.camera.fit(self.world.radius)

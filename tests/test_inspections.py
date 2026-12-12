@@ -1,9 +1,9 @@
 import json
 import unittest
 
-from tests.support import compromised_match
 from src.distrealms.multiplayer.codec import read_view, view_data
 from src.distrealms.world.hex import Hex
+from tests.support import compromised_match
 
 
 class InspectionTests(unittest.TestCase):

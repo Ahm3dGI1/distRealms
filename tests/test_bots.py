@@ -1,15 +1,15 @@
+import unittest
 from dataclasses import replace
 from fractions import Fraction
-import unittest
 from unittest.mock import patch
 
-from tests.support import border_match, compromised_match, missing_completion
 from src.distrealms.game.bot import Bot
 from src.distrealms.game.bot_match import BotMatch
 from src.distrealms.game.match import Match
 from src.distrealms.game.rules import MatchRules
 from src.distrealms.world.generation import generate_world
 from src.distrealms.world.hex import Hex
+from tests.support import border_match, compromised_match, missing_completion
 
 
 class BotTests(unittest.TestCase):
@@ -19,9 +19,13 @@ class BotTests(unittest.TestCase):
             match.state.nodes[position].owner = 0
         match.advance(2_000_000_000)
         view = match.view_for(0)
-        view = replace(view, compute=view.capture_cost,
-                       observations={p: o for p, o in view.observations.items()
-                                     if o.owner == 0 or p == Hex(0, 0)})
+        view = replace(
+            view,
+            compute=view.capture_cost,
+            observations={
+                p: o for p, o in view.observations.items() if o.owner == 0 or p == Hex(0, 0)
+            },
+        )
         self.assertEqual(view.income, 2.75)
         bot = Bot(0, match.state.world.tiles, 42)
         with patch.object(bot.random, 'random', return_value=0):
@@ -47,8 +51,12 @@ class BotTests(unittest.TestCase):
         self.assertIsNotNone(order)
         self.assertIn(order.target, view.observations)
         self.assertNotEqual(order.target, world.capitals[1])
-        self.assertTrue(any(view.observations.get(p) is not None and view.observations[p].owner == 0
-                            for p in order.target.neighbors()))
+        self.assertTrue(
+            any(
+                view.observations.get(p) is not None and view.observations[p].owner == 0
+                for p in order.target.neighbors()
+            )
+        )
 
     def test_a_known_footholds_siphoned_income_does_not_trigger_a_false_investigation(self):
         for siphon in (15, 50, 67):
@@ -56,17 +64,28 @@ class BotTests(unittest.TestCase):
                 match = compromised_match(siphon_percent=siphon)
                 match.hide_expansion(0, Hex(0, 0))
                 view = match.view_for(0)
-                view = replace(view, compute=view.inspection_cost + view.capture_cost,
-                               reserved_slots=view.task_capacity)
-                bot = Bot(0, match.state.world.tiles, 42, node_income=match.rules.node_income,
-                          siphon_percent=siphon)
+                view = replace(
+                    view,
+                    compute=view.inspection_cost + view.capture_cost,
+                    reserved_slots=view.task_capacity,
+                )
+                bot = Bot(
+                    0,
+                    match.state.world.tiles,
+                    42,
+                    node_income=match.rules.node_income,
+                    siphon_percent=siphon,
+                )
                 self.assertIsNone(bot.decide(view))
 
     def test_unexplained_income_loss_still_triggers_an_independent_check(self):
         match = compromised_match()
         view = match.view_for(1)
-        view = replace(view, compute=view.inspection_cost + view.capture_cost,
-                       reserved_slots=view.task_capacity)
+        view = replace(
+            view,
+            compute=view.inspection_cost + view.capture_cost,
+            reserved_slots=view.task_capacity,
+        )
         bot = Bot(1, match.state.world.tiles, 42, node_income=match.rules.node_income)
         order = bot.decide(view)
         self.assertEqual((order.action, order.target), ('cross_check', Hex(0, 0)))
@@ -102,7 +121,9 @@ class BotTests(unittest.TestCase):
         self.assertEqual((order.action, order.target), ('capture', Hex(2, 0)))
 
     def test_paused_matches_do_not_advance_and_speed_is_simulation_speed(self):
-        game = BotMatch(generate_world(42, 5), MatchRules(report_loss_percent=0, report_hop_ticks=5))
+        game = BotMatch(
+            generate_world(42, 5), MatchRules(report_loss_percent=0, report_hop_ticks=5)
+        )
         game.paused = True
         game.advance(10_000_000_000)
         self.assertEqual(game.match.state.tick, 0)

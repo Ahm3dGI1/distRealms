@@ -1,6 +1,6 @@
-from dataclasses import replace
 import os
 import unittest
+from dataclasses import replace
 
 os.environ.setdefault('SDL_VIDEODRIVER', 'dummy')
 os.environ.setdefault('SDL_AUDIODRIVER', 'dummy')
@@ -27,15 +27,18 @@ class FogTests(unittest.TestCase):
         pygame.quit()
 
     def setUp(self):
-        self.world = World(7, 3, {p: Tile(Terrain.GRASS) for p in hexagon(3)},
-                           (Hex(-2, 0), Hex(2, 0)))
+        self.world = World(
+            7, 3, {p: Tile(Terrain.GRASS) for p in hexagon(3)}, (Hex(-2, 0), Hex(2, 0))
+        )
         self.match = Match(self.world)
         self.viewer = PlayerViewer(self.screen, self.world, self.match.view_for(0))
         self.viewer.camera.fit(3)
 
     def test_initial_vision_only_covers_reported_capital_and_neighbors(self):
         capital = self.world.capitals[0]
-        self.assertEqual(self.viewer.vision, {capital, *capital.neighbors()} & self.world.tiles.keys())
+        self.assertEqual(
+            self.viewer.vision, {capital, *capital.neighbors()} & self.world.tiles.keys()
+        )
         self.assertNotIn(self.world.capitals[1], self.viewer.capitals)
 
     def test_actual_hidden_ownership_cannot_change_vision(self):
@@ -59,7 +62,11 @@ class FogTests(unittest.TestCase):
         point = camera.to_screen(tile_center(target))
         pixel = round(point.x), round(point.y)
         colors = []
-        for observations, vision in (({}, {target}), ({target: Observation(1, target, 0)}, set()), ({}, set())):
+        for observations, vision in (
+            ({}, {target}),
+            ({target: Observation(1, target, 0)}, set()),
+            ({}, set()),
+        ):
             surface = pygame.Surface(self.screen.get_size())
             surface.fill((200, 200, 200))
             renderer.draw_fog(surface, [(target, point)], camera, vision, observations)

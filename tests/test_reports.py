@@ -9,7 +9,9 @@ class KnowledgeTests(unittest.TestCase):
         knowledge = PlayerKnowledge()
         node = Hex(1, 0)
         for number in (1, 2):
-            report = Report(number, 0, (Hex(0, 0),), ((node, Observation(0, Hex(0, 0), number * 20)),))
+            report = Report(
+                number, 0, (Hex(0, 0),), ((node, Observation(0, Hex(0, 0), number * 20)),)
+            )
             knowledge.receive(report, number * 20 + 5)
         self.assertEqual(knowledge.source_expected_since[node], 25)
         self.assertNotIn(node, knowledge.last_received)
@@ -28,7 +30,7 @@ class KnowledgeTests(unittest.TestCase):
 
     def test_completion_is_recorded_once_even_in_a_new_report(self):
         knowledge = PlayerKnowledge()
-        result = Completion(7, Hex(1, 0), "captured")
+        result = Completion(7, Hex(1, 0), 'captured')
         report = Report(1, 0, (Hex(0, 0),), (), (result,))
         knowledge.receive(report, 5)
         knowledge.receive(report, 10)
@@ -58,11 +60,9 @@ class KnowledgeTests(unittest.TestCase):
 
     def test_players_do_not_share_observations(self):
         first, second = PlayerKnowledge(), PlayerKnowledge()
-        first.receive(Report(1, 0, (Hex(0, 0),), (
-            (Hex(1, 0), Observation(1, Hex(0, 0), 10)),
-        )), 15)
+        first.receive(Report(1, 0, (Hex(0, 0),), ((Hex(1, 0), Observation(1, Hex(0, 0), 10)),)), 15)
         self.assertNotIn(Hex(1, 0), second.observations)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

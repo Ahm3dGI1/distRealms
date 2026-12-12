@@ -32,11 +32,14 @@ class AppActionTests(unittest.TestCase):
             return viewer
 
         def click(point):
-            return [pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=point),
-                    pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=point)]
+            return [
+                pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=point),
+                pygame.event.Event(pygame.MOUSEBUTTONUP, button=1, pos=point),
+            ]
 
-        frames = iter(('select', 'pause', 'capture', 'quit') if paused
-                      else ('select', 'capture', 'quit'))
+        frames = iter(
+            ('select', 'pause', 'capture', 'quit') if paused else ('select', 'capture', 'quit')
+        )
 
         def events():
             viewer = viewers[0]
@@ -56,11 +59,13 @@ class AppActionTests(unittest.TestCase):
 
         ticks = iter(range(0, 1_000_000_000, 100_000_000))
         factory = 'SoloMatch' if paused else 'Match'
-        with patch('sys.argv', ['main.py', mode, '--seed', '42', '--radius', '5']), \
-                patch(f'src.distrealms.app.{factory}', side_effect=create_match), \
-                patch('src.distrealms.app.PlayerViewer', side_effect=create_viewer), \
-                patch('pygame.event.get', side_effect=events), \
-                patch('src.distrealms.app.time.monotonic_ns', side_effect=lambda: next(ticks)):
+        with (
+            patch('sys.argv', ['main.py', mode, '--seed', '42', '--radius', '5']),
+            patch(f'src.distrealms.app.{factory}', side_effect=create_match),
+            patch('src.distrealms.app.PlayerViewer', side_effect=create_viewer),
+            patch('pygame.event.get', side_effect=events),
+            patch('src.distrealms.app.time.monotonic_ns', side_effect=lambda: next(ticks)),
+        ):
             app.main()
         self.assertFalse(pygame.display.get_init())
         return games[0], targets[0]

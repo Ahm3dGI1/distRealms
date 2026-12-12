@@ -19,19 +19,31 @@ def run(seed, radius, loss, seconds):
             if any(o.owner is not None and o.owner != player for o in view.observations.values()):
                 contact_tick = match.state.tick if contact_tick is None else contact_tick
             assert type(view.compute) is int and view.compute >= 0
-        production = sum(match.rules.capital_income if node.capital_for is not None else match.rules.node_income
-                         for node in match.state.nodes.values() if node.owner is not None)
+        production = sum(
+            match.rules.capital_income if node.capital_for is not None else match.rules.node_income
+            for node in match.state.nodes.values()
+            if node.owner is not None
+        )
         assert sum(match.income_per_second(player) for player in (0, 1)) == production
         if match.state.winner is not None:
             break
-    return {'seed': seed, 'radius': radius, 'loss': loss, 'seconds': match.state.tick / 10,
-            'contact_seconds': None if contact_tick is None else contact_tick / 10,
-            'winner': match.state.winner,
-            'failed_captures': sum(op.completion is not None and op.completion.outcome != 'captured'
-                                   for op in match.operations.values()),
-            'captures': len(match.operations), 'concealed': game.counts['conceal'],
-            'status_checks': game.counts['verify'], 'cross_checks': game.counts['cross_check'],
-            'fortifications': game.counts['fortify']}
+    return {
+        'seed': seed,
+        'radius': radius,
+        'loss': loss,
+        'seconds': match.state.tick / 10,
+        'contact_seconds': None if contact_tick is None else contact_tick / 10,
+        'winner': match.state.winner,
+        'failed_captures': sum(
+            op.completion is not None and op.completion.outcome != 'captured'
+            for op in match.operations.values()
+        ),
+        'captures': len(match.operations),
+        'concealed': game.counts['conceal'],
+        'status_checks': game.counts['verify'],
+        'cross_checks': game.counts['cross_check'],
+        'fortifications': game.counts['fortify'],
+    }
 
 
 def main():

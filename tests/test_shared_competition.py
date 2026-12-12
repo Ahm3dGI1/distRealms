@@ -1,9 +1,9 @@
 import unittest
 
-from tests.support import border_match
 from src.distrealms.multiplayer.client import MatchClient
 from src.distrealms.multiplayer.server import LocalHost
 from src.distrealms.world.hex import Hex
+from tests.support import border_match
 
 
 class SharedCompetitionTests(unittest.TestCase):

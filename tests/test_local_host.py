@@ -11,7 +11,9 @@ from src.distrealms.world.generation import generate_world
 
 class LocalHostTests(unittest.TestCase):
     def setUp(self):
-        self.host = LocalHost(Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5)))
+        self.host = LocalHost(
+            Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5))
+        )
         self.addCleanup(self.host.close)
 
     def connect(self):
@@ -43,13 +45,17 @@ class LocalHostTests(unittest.TestCase):
         self.host.poll(2_500_000_000)
         first.receive()
         second.receive()
-        target = next(p for p, o in self.host.match.view_for(0).observations.items() if o.owner is None)
+        target = next(
+            p for p, o in self.host.match.view_for(0).observations.items() if o.owner is None
+        )
         command = {'id': 1, 'action': 'capture', 'target': [target.q, target.r]}
         first.queue(command)
         first.queue(command)
         first.flush()
         self.host.poll(0)
-        self.assertEqual(self.host.match.state.players[0].compute, 55 - self.host.match.rules.capture_cost)
+        self.assertEqual(
+            self.host.match.state.players[0].compute, 55 - self.host.match.rules.capture_cost
+        )
         self.assertEqual(self.host.match.state.players[1].compute, 55)
         self.assertEqual(len(self.host.match.operations), 1)
         self.host.poll(4_500_000_000)

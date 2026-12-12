@@ -1,15 +1,14 @@
 import unittest
 from unittest.mock import patch
 
-from tests.support import advance_network, make_network
-from src.distrealms.game.reports import Completion
-from src.distrealms.game.reports import Observation
 from src.distrealms.game.match import Match
 from src.distrealms.game.network import ReportNetwork
+from src.distrealms.game.reports import Completion, Observation
 from src.distrealms.game.rules import MatchRules
 from src.distrealms.game.state import NodeState
 from src.distrealms.world.hex import Hex
 from src.distrealms.world.model import Terrain, Tile, World
+from tests.support import advance_network, make_network
 
 
 class ForwardingTests(unittest.TestCase):
@@ -20,14 +19,19 @@ class ForwardingTests(unittest.TestCase):
         original.state.nodes[branch] = NodeState(owner=0)
         network = ReportNetwork(original.state, interval_ticks=10, hop_ticks=5)
         transmit = network._transmit
-        with patch.object(network, '_transmit', side_effect=lambda packet:
-                          transmit(packet) if packet.sender != Hex(1, 0) else None):
+        with patch.object(
+            network,
+            '_transmit',
+            side_effect=lambda packet: transmit(packet) if packet.sender != Hex(1, 0) else None,
+        ):
             advance_network(network, 50)
         self.assertIn(branch, network.knowledge[0].last_received)
         self.assertNotIn(Hex(2, 0), network.knowledge[0].last_received)
 
     def test_production_hops_take_two_seconds_and_long_routes_get_a_wait_budget(self):
-        world = World(7, 8, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(9)}, (Hex(0, 0), Hex(8, 0)))
+        world = World(
+            7, 8, {Hex(q, 0): Tile(Terrain.GRASS) for q in range(9)}, (Hex(0, 0), Hex(8, 0))
+        )
         match = Match(world, MatchRules(report_loss_percent=0))
         knowledge = match.network.knowledge[0]
         for q in range(7):
@@ -57,10 +61,15 @@ class ForwardingTests(unittest.TestCase):
         report = first.reports[0]
         self.assertEqual((first.sender, first.receiver), (Hex(2, 0), Hex(1, 0)))
         advance_network(network, 20)
-        forwarded = next(packet for _, _, packet in network.pending
-                         if any(r.id == report.id for r in packet.reports))
+        forwarded = next(
+            packet
+            for _, _, packet in network.pending
+            if any(r.id == report.id for r in packet.reports)
+        )
         self.assertEqual((forwarded.sender, forwarded.receiver), (Hex(1, 0), Hex(0, 0)))
-        self.assertEqual(next(r.signature for r in forwarded.reports if r.id == report.id), report.signature)
+        self.assertEqual(
+            next(r.signature for r in forwarded.reports if r.id == report.id), report.signature
+        )
         self.assertEqual(network.knowledge[0].completions, {})
         advance_network(network, 20)
         self.assertIn(1, network.knowledge[0].completions)
@@ -70,14 +79,20 @@ class ForwardingTests(unittest.TestCase):
         network.interval_ticks = network.hop_ticks = 20
         sent = []
         transmit = network._transmit
+
         def drop_relay(packet):
             sent.append(packet)
             if packet.sender != Hex(1, 0):
                 transmit(packet)
+
         with patch.object(network, '_transmit', side_effect=drop_relay):
             advance_network(network, 80)
-        bundle = next(packet for packet in sent if packet.sender == Hex(1, 0)
-                      and {r.route[0] for r in packet.reports} == {Hex(1, 0), Hex(2, 0)})
+        bundle = next(
+            packet
+            for packet in sent
+            if packet.sender == Hex(1, 0)
+            and {r.route[0] for r in packet.reports} == {Hex(1, 0), Hex(2, 0)}
+        )
         self.assertEqual(len(bundle.reports), 2)
         knowledge = network.knowledge[0]
         self.assertIn(Hex(0, 0), knowledge.last_received)
@@ -87,8 +102,11 @@ class ForwardingTests(unittest.TestCase):
     def test_lost_leaf_message_does_not_stop_a_relays_own_observations(self):
         network = make_network()
         transmit = network._transmit
-        with patch.object(network, '_transmit', side_effect=lambda packet:
-                          transmit(packet) if packet.sender != Hex(2, 0) else None):
+        with patch.object(
+            network,
+            '_transmit',
+            side_effect=lambda packet: transmit(packet) if packet.sender != Hex(2, 0) else None,
+        ):
             advance_network(network, 50)
         self.assertIn(Hex(1, 0), network.knowledge[0].last_received)
         self.assertNotIn(Hex(2, 0), network.knowledge[0].last_received)

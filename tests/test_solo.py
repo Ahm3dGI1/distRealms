@@ -25,7 +25,9 @@ class SoloTests(unittest.TestCase):
         game = self.game()
         game.advance(4_000_000_000)
         view = game.view_for(0)
-        target = next(p for p, observation in view.observations.items() if observation.owner is None)
+        target = next(
+            p for p, observation in view.observations.items() if observation.owner is None
+        )
         operation = game.start_capture(0, target)
         self.assertEqual(game.state.players[0].compute, view.compute - game.rules.capture_cost)
         game.advance(4_000_000_000)

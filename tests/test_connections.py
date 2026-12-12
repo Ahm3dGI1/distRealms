@@ -1,8 +1,8 @@
 import unittest
 
-from src.distrealms.game.rules import MatchRules
 from src.distrealms.game.match import Match
 from src.distrealms.game.reports import Observation
+from src.distrealms.game.rules import MatchRules
 from src.distrealms.view.terrain import reported_connections
 from src.distrealms.world.hex import Hex, hexagon
 from src.distrealms.world.model import Terrain, Tile, World
@@ -20,13 +20,19 @@ class ConnectionTests(unittest.TestCase):
     def test_unknown_neutral_and_opposing_nodes_do_not_create_links(self):
         self.assertEqual(reported_connections(None), {})
         for owner in (None, 1):
-            observations = {Hex(0, 0): Observation(0, Hex(0, 0), 0),
-                            Hex(1, 0): Observation(owner, Hex(0, 0), 0)}
+            observations = {
+                Hex(0, 0): Observation(0, Hex(0, 0), 0),
+                Hex(1, 0): Observation(owner, Hex(0, 0), 0),
+            }
             self.assertEqual(reported_connections(observations), {})
 
     def test_capture_links_wait_for_a_report_and_ignore_unreported_world_truth(self):
-        world = World(7, 3, {position: Tile(Terrain.GRASS) for position in hexagon(3)},
-                      (Hex(-2, 0), Hex(2, 0)))
+        world = World(
+            7,
+            3,
+            {position: Tile(Terrain.GRASS) for position in hexagon(3)},
+            (Hex(-2, 0), Hex(2, 0)),
+        )
         match = Match(world, MatchRules(report_loss_percent=0, report_hop_ticks=5))
         match.advance(2_500_000_000)
         match.start_capture(0, Hex(-1, 0))

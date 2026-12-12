@@ -1,16 +1,22 @@
 import unittest
 
 from src.distrealms.game.match import Match
-from tests.support import border_match
 from src.distrealms.game.rules import MatchRules
 from src.distrealms.world.hex import Hex, hexagon
 from src.distrealms.world.model import Terrain, Tile, World
+from tests.support import border_match
 
 
 class TakeoverTests(unittest.TestCase):
     def test_new_rules_reject_invalid_security_and_defense_values(self):
-        for rules in ({'fortification_cost': 0}, {'fortification_failure_percent': True}, {'inspection_cost': 0},
-                      {'inspection_timeout_ticks': -1}, {'siphon_percent': 100}, {'siphon_percent': 0}):
+        for rules in (
+            {'fortification_cost': 0},
+            {'fortification_failure_percent': True},
+            {'inspection_cost': 0},
+            {'inspection_timeout_ticks': -1},
+            {'siphon_percent': 100},
+            {'siphon_percent': 0},
+        ):
             with self.subTest(rules=rules), self.assertRaises(ValueError):
                 MatchRules(**rules)
 
@@ -59,8 +65,11 @@ class TakeoverTests(unittest.TestCase):
         tick, balance = match.state.tick, match.state.players[0].compute
         match.advance(100_000_000_000)
         self.assertEqual((match.state.tick, match.state.players[0].compute), (tick, balance))
-        for action in (lambda: match.start_capture(0, Hex(0, 0)),
-                       lambda: match.fortify(0, Hex(1, 0)), lambda: match.verify_operation(0, 1)):
+        for action in (
+            lambda: match.start_capture(0, Hex(0, 0)),
+            lambda: match.fortify(0, Hex(1, 0)),
+            lambda: match.verify_operation(0, 1),
+        ):
             with self.assertRaisesRegex(ValueError, 'ended'):
                 action()
 

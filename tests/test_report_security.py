@@ -1,12 +1,11 @@
-from dataclasses import replace
 import heapq
 import unittest
+from dataclasses import replace
 
-from tests.support import compromised_match
-from tests.support import advance_network, make_network
 from src.distrealms.game.reports import Completion, Observation, Report
 from src.distrealms.game.security import report_payload
 from src.distrealms.world.hex import Hex
+from tests.support import advance_network, compromised_match, make_network
 
 
 class ReportSecurityTests(unittest.TestCase):

@@ -44,7 +44,9 @@ class WorldTests(unittest.TestCase):
                     world = generate_world(seed, radius, players)
                     self.assertEqual(len(world.capitals), players)
                     self.assertEqual(len(set(world.capitals)), players)
-                    land = {position for position, tile in world.tiles.items() if tile.terrain.passable}
+                    land = {
+                        position for position, tile in world.tiles.items() if tile.terrain.passable
+                    }
                     self.assertEqual(set(world.distances_from(world.capitals[0])), land)
                     self.assertGreaterEqual(len(land), len(world.tiles) * 0.55)
                     spaces = []
@@ -53,7 +55,9 @@ class WorldTests(unittest.TestCase):
                         spaces.append(len(world.distances_from(capital, limit=2)) - 1)
                         for other in world.capitals:
                             if other != capital:
-                                self.assertGreaterEqual(world.distances_from(capital)[other], radius)
+                                self.assertGreaterEqual(
+                                    world.distances_from(capital)[other], radius
+                                )
                     self.assertGreaterEqual(min(spaces), 10)
                     self.assertLessEqual(max(spaces) - min(spaces), 3)
 
@@ -65,9 +69,11 @@ class WorldTests(unittest.TestCase):
 
     def test_water_cannot_be_used_as_a_path_origin(self):
         world = generate_world(42)
-        water = next(position for position, tile in world.tiles.items() if tile.terrain == Terrain.WATER)
+        water = next(
+            position for position, tile in world.tiles.items() if tile.terrain == Terrain.WATER
+        )
         self.assertEqual(world.distances_from(water), {})
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

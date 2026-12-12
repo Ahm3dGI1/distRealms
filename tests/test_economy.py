@@ -8,8 +8,7 @@ from src.distrealms.world.model import Terrain, Tile, World
 
 
 def make_match(rules=None):
-    world = World(7, 1, {p: Tile(Terrain.GRASS) for p in hexagon(1)},
-                  (Hex(-1, 0), Hex(1, 0)))
+    world = World(7, 1, {p: Tile(Terrain.GRASS) for p in hexagon(1)}, (Hex(-1, 0), Hex(1, 0)))
     return Match(world, rules)
 
 
@@ -132,9 +131,16 @@ class EconomyTests(unittest.TestCase):
         self.assertEqual([p.compute for p in match.state.players.values()], [50, 50])
 
     def test_invalid_rules_and_unknown_players_are_rejected(self):
-        for rules in ({"node_income": -1}, {"node_income": Fraction(-1, 4)}, {"node_income": 0.25},
-                      {"node_income": "0.25"}, {"capital_income": 0}, {"node_slots": 0},
-                      {"starting_compute": 0.5}, {"node_income": True}):
+        for rules in (
+            {'node_income': -1},
+            {'node_income': Fraction(-1, 4)},
+            {'node_income': 0.25},
+            {'node_income': '0.25'},
+            {'capital_income': 0},
+            {'node_slots': 0},
+            {'starting_compute': 0.5},
+            {'node_income': True},
+        ):
             with self.subTest(rules=rules), self.assertRaises(ValueError):
                 MatchRules(**rules)
         match = make_match()
@@ -143,5 +149,5 @@ class EconomyTests(unittest.TestCase):
                 query(99)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

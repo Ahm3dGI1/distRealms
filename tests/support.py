@@ -12,8 +12,7 @@ from src.distrealms.world.model import Terrain, Tile, World
 
 
 def border_match(**rules):
-    world = World(7, 3, {p: Tile(Terrain.GRASS) for p in hexagon(3)},
-                  (Hex(-2, 0), Hex(2, 0)))
+    world = World(7, 3, {p: Tile(Terrain.GRASS) for p in hexagon(3)}, (Hex(-2, 0), Hex(2, 0)))
     settings = {'report_loss_percent': 0, 'report_hop_ticks': 5, 'node_income': 1}
     match = Match(world, MatchRules(**(settings | rules)))
     for position, player in ((Hex(-1, 0), 0), (Hex(0, 0), 1), (Hex(1, 0), 1)):
@@ -30,10 +29,8 @@ def compromised_match(**rules):
 
 
 def missing_completion(failed=False):
-    world = World(7, 3, {p: Tile(Terrain.GRASS) for p in hexagon(3)},
-                  (Hex(-2, 0), Hex(2, 0)))
-    rules = MatchRules(report_loss_percent=0, report_hop_ticks=5,
-                       capital_slots=1, node_income=1)
+    world = World(7, 3, {p: Tile(Terrain.GRASS) for p in hexagon(3)}, (Hex(-2, 0), Hex(2, 0)))
+    rules = MatchRules(report_loss_percent=0, report_hop_ticks=5, capital_slots=1, node_income=1)
     match = Match(world, rules)
     match.advance(2_500_000_000)
     match.start_capture(0, Hex(-1, 0))

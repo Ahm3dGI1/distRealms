@@ -1,9 +1,9 @@
 import unittest
 from fractions import Fraction
 
-from tests.support import border_match, compromised_match
 from src.distrealms.game.network import routes_to_capital
 from src.distrealms.world.hex import Hex
+from tests.support import border_match, compromised_match
 
 
 class ConcealmentTests(unittest.TestCase):
@@ -34,9 +34,13 @@ class ConcealmentTests(unittest.TestCase):
         match = border_match(siphon_percent=33)
         match.conceal(0, Hex(0, 0))
         match.advance(5_000_000_000)
-        before = sum(player.compute + player.income_remainder / 10 for player in match.state.players.values())
+        before = sum(
+            player.compute + player.income_remainder / 10 for player in match.state.players.values()
+        )
         match.advance(1_700_000_000)
-        after = sum(player.compute + player.income_remainder / 10 for player in match.state.players.values())
+        after = sum(
+            player.compute + player.income_remainder / 10 for player in match.state.players.values()
+        )
         self.assertEqual(after - before, Fraction(119, 10))
 
     def test_orders_do_not_offer_a_free_oracle_for_hidden_control(self):
@@ -70,7 +74,9 @@ class ConcealmentTests(unittest.TestCase):
         self.assertEqual(match.task_capacity(1), 4)
         before = sum(player.compute for player in match.state.players.values())
         match.advance(10_000_000_000)
-        self.assertEqual(sum(player.compute for player in match.state.players.values()), before + 70)
+        self.assertEqual(
+            sum(player.compute for player in match.state.players.values()), before + 70
+        )
         self.assertTrue(all(type(player.compute) is int for player in match.state.players.values()))
 
     def test_concealed_foothold_can_launch_another_capture(self):

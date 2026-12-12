@@ -9,11 +9,14 @@ class RecoveryTests(unittest.TestCase):
         match = missing_completion()
         match.network.loss_percent = 0
         match.advance(3_000_000_000)
-        target = next(position for position, observation in match.view_for(0).observations.items()
-                      if observation.owner is None and position.distance(Hex(-1, 0)) == 1)
+        target = next(
+            position
+            for position, observation in match.view_for(0).observations.items()
+            if observation.owner is None and position.distance(Hex(-1, 0)) == 1
+        )
         operation = match.start_capture(0, target)
         balance = match.state.players[0].compute
-        with self.assertRaisesRegex(ValueError, "overdue"):
+        with self.assertRaisesRegex(ValueError, 'overdue'):
             match.verify_operation(0, operation)
         self.assertEqual(match.state.players[0].compute, balance)
         self.assertIsNone(match.operations[operation].verification_started_tick)
@@ -31,7 +34,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertFalse(match.view_for(0).operations[0].confirmed)
         match.advance(100_000_000)
         self.assertTrue(match.view_for(0).operations[0].confirmed)
-        self.assertEqual(match.view_for(0).operations[0].outcome, "captured")
+        self.assertEqual(match.view_for(0).operations[0].outcome, 'captured')
         self.assertEqual(match.reserved_slots(0), 0)
         self.assertEqual(match.income_per_second(0), 3)
 
@@ -41,7 +44,7 @@ class RecoveryTests(unittest.TestCase):
         match.network.loss_percent = 0
         match.verify_operation(0, 1)
         match.advance(500_000_000)
-        self.assertEqual(match.view_for(0).operations[0].outcome, "unavailable")
+        self.assertEqual(match.view_for(0).operations[0].outcome, 'unavailable')
         self.assertEqual(match.reserved_slots(0), 0)
         self.assertEqual(match.state.nodes[Hex(-1, 0)].owner, 1)
 
@@ -49,7 +52,7 @@ class RecoveryTests(unittest.TestCase):
         match = missing_completion()
         match.verify_operation(0, 1)
         balance = match.state.players[0].compute
-        with self.assertRaisesRegex(ValueError, "already in progress"):
+        with self.assertRaisesRegex(ValueError, 'already in progress'):
             match.verify_operation(0, 1)
         self.assertEqual(match.state.players[0].compute, balance)
         match.advance(8_000_000_000)
@@ -98,7 +101,7 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(match.reserved_slots(0), 0)
         self.assertEqual(len(match.network.knowledge[0].completions), 1)
         balance = match.state.players[0].compute
-        with self.assertRaisesRegex(ValueError, "already confirmed"):
+        with self.assertRaisesRegex(ValueError, 'already confirmed'):
             match.verify_operation(0, 1)
         self.assertEqual(match.state.players[0].compute, balance)
 

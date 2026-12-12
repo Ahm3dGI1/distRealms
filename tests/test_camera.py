@@ -2,7 +2,7 @@ import unittest
 
 import pygame
 
-from src.distrealms.view.camera import Camera, TILE_HEIGHT, TILE_WIDTH, hex_at, tile_center
+from src.distrealms.view.camera import TILE_HEIGHT, TILE_WIDTH, Camera, hex_at, tile_center
 from src.distrealms.world.hex import Hex
 
 
@@ -64,5 +64,5 @@ class CameraTests(unittest.TestCase):
         self.assertLess(camera.zoom, previous_zoom)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

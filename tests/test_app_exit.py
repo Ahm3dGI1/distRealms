@@ -27,13 +27,19 @@ class AppExitTests(unittest.TestCase):
             return pygame.event.Event(pygame.KEYDOWN, key=value)
 
         settings = [key(pygame.K_TAB)] * len(MODES)
-        settings += [key(pygame.K_DELETE), pygame.event.Event(pygame.TEXTINPUT, text='105'), key(pygame.K_TAB)]
+        settings += [
+            key(pygame.K_DELETE),
+            pygame.event.Event(pygame.TEXTINPUT, text='105'),
+            key(pygame.K_TAB),
+        ]
         settings += [key(pygame.K_LEFT)] * 4
         settings += [key(pygame.K_TAB), key(pygame.K_RIGHT), key(pygame.K_RETURN)]
         events = [settings, [key(pygame.K_ESCAPE)], [pygame.event.Event(pygame.QUIT)]]
-        with patch('sys.argv', ['main.py']), \
-                patch('pygame.event.get', side_effect=events), \
-                patch('src.distrealms.app.SoloMatch', side_effect=create_game):
+        with (
+            patch('sys.argv', ['main.py']),
+            patch('pygame.event.get', side_effect=events),
+            patch('src.distrealms.app.SoloMatch', side_effect=create_game),
+        ):
             app.main()
         self.assertEqual(len(games), 1)
         self.assertEqual(games[0].state.world.seed, 105)
@@ -45,9 +51,14 @@ class AppExitTests(unittest.TestCase):
         remote = Mock(world=world, view=Match(world).view_for(0))
         remote.view_for.return_value = remote.view
         _, args = arguments(['--join'])
-        with patch('src.distrealms.app.MatchClient', return_value=remote), \
-                patch('src.distrealms.app.PlayerViewer', side_effect=RuntimeError('Could not load artwork.')), \
-                patch('pygame.quit', wraps=pygame.quit) as quit_game:
+        with (
+            patch('src.distrealms.app.MatchClient', return_value=remote),
+            patch(
+                'src.distrealms.app.PlayerViewer',
+                side_effect=RuntimeError('Could not load artwork.'),
+            ),
+            patch('pygame.quit', wraps=pygame.quit) as quit_game,
+        ):
             with self.assertRaisesRegex(RuntimeError, 'Could not load artwork'):
                 app.run_game(args)
         remote.close.assert_called_once()
@@ -56,41 +67,56 @@ class AppExitTests(unittest.TestCase):
 
     def test_menu_initialization_failure_closes_the_display(self):
         _, args = arguments([])
-        with patch('src.distrealms.app.MenuView', side_effect=RuntimeError('Could not create menu.')), \
-                patch('pygame.quit', wraps=pygame.quit) as quit_game:
+        with (
+            patch(
+                'src.distrealms.app.MenuView', side_effect=RuntimeError('Could not create menu.')
+            ),
+            patch('pygame.quit', wraps=pygame.quit) as quit_game,
+        ):
             with self.assertRaisesRegex(RuntimeError, 'Could not create menu'):
                 app.show_menu(args)
         quit_game.assert_called_once()
         self.assertFalse(pygame.display.get_init())
 
     def test_ctrl_c_exits_spectator_without_a_traceback_and_closes_pygame(self):
-        with patch('sys.argv', ['main.py', '--spectate', '--seed', '42', '--radius', '5']), \
-                patch('pygame.event.get', side_effect=KeyboardInterrupt), \
-                patch('pygame.quit', wraps=pygame.quit) as quit_game:
+        with (
+            patch('sys.argv', ['main.py', '--spectate', '--seed', '42', '--radius', '5']),
+            patch('pygame.event.get', side_effect=KeyboardInterrupt),
+            patch('pygame.quit', wraps=pygame.quit) as quit_game,
+        ):
             app.main()
         quit_game.assert_called_once()
         self.assertFalse(pygame.display.get_init())
 
     def test_escape_from_a_match_returns_to_menu(self):
         events = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)]
-        with patch('sys.argv', ['main.py', '--sandbox', '--seed', '42', '--radius', '5']), \
-                patch('pygame.event.get', return_value=events), \
-                patch('src.distrealms.app.show_menu', return_value=False) as menu:
+        with (
+            patch('sys.argv', ['main.py', '--sandbox', '--seed', '42', '--radius', '5']),
+            patch('pygame.event.get', return_value=events),
+            patch('src.distrealms.app.show_menu', return_value=False) as menu,
+        ):
             app.main()
         menu.assert_called_once()
         self.assertFalse(pygame.display.get_init())
 
     def test_menu_quit_does_not_create_a_match(self):
-        with patch('sys.argv', ['main.py']), \
-                patch('src.distrealms.app.show_menu', return_value=False), \
-                patch('src.distrealms.app.run_game') as run_game:
+        with (
+            patch('sys.argv', ['main.py']),
+            patch('src.distrealms.app.show_menu', return_value=False),
+            patch('src.distrealms.app.run_game') as run_game,
+        ):
             app.main()
         run_game.assert_not_called()
 
     def test_menu_launch_failure_returns_to_menu_with_the_error(self):
-        with patch('sys.argv', ['main.py']), \
-                patch('src.distrealms.app.show_menu', side_effect=[True, False]) as menu, \
-                patch('src.distrealms.app.run_game', side_effect=RuntimeError('Could not open player windows.')):
+        with (
+            patch('sys.argv', ['main.py']),
+            patch('src.distrealms.app.show_menu', side_effect=[True, False]) as menu,
+            patch(
+                'src.distrealms.app.run_game',
+                side_effect=RuntimeError('Could not open player windows.'),
+            ),
+        ):
             app.main()
         self.assertEqual(menu.call_count, 2)
         self.assertEqual(menu.call_args.args[1], 'Could not open player windows.')
@@ -102,9 +128,11 @@ class AppExitTests(unittest.TestCase):
                 choose.append(pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN))
                 back = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)]
                 quit_menu = [pygame.event.Event(pygame.QUIT)]
-                with patch('sys.argv', ['main.py', '--seed', '42', '--radius', '5']), \
-                        patch('pygame.event.get', side_effect=[choose, back, quit_menu]), \
-                        patch('src.distrealms.app.show_menu', wraps=app.show_menu) as menu:
+                with (
+                    patch('sys.argv', ['main.py', '--seed', '42', '--radius', '5']),
+                    patch('pygame.event.get', side_effect=[choose, back, quit_menu]),
+                    patch('src.distrealms.app.show_menu', wraps=app.show_menu) as menu,
+                ):
                     app.main()
                 self.assertEqual(menu.call_count, 2)
                 self.assertFalse(pygame.display.get_init())
@@ -114,10 +142,12 @@ class AppExitTests(unittest.TestCase):
         remote = Mock(world=world, view=Match(world).view_for(0))
         remote.view_for.return_value = remote.view
         events = [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_ESCAPE)]
-        with patch('sys.argv', ['main.py', '--join']), \
-                patch('src.distrealms.app.MatchClient', return_value=remote), \
-                patch('pygame.event.get', return_value=events), \
-                patch('src.distrealms.app.show_menu') as menu:
+        with (
+            patch('sys.argv', ['main.py', '--join']),
+            patch('src.distrealms.app.MatchClient', return_value=remote),
+            patch('pygame.event.get', return_value=events),
+            patch('src.distrealms.app.show_menu') as menu,
+        ):
             app.main()
         remote.close.assert_called_once()
         menu.assert_not_called()
@@ -131,12 +161,16 @@ class AppExitTests(unittest.TestCase):
             games.append(game)
             return game
 
-        events = [[pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)],
-                  [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r)],
-                  [pygame.event.Event(pygame.QUIT)]]
-        with patch('sys.argv', ['main.py', '--vs-bot', '--seed', '42', '--radius', '5']), \
-                patch('src.distrealms.app.SoloMatch', side_effect=create_game), \
-                patch('pygame.event.get', side_effect=events):
+        events = [
+            [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_SPACE)],
+            [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_r)],
+            [pygame.event.Event(pygame.QUIT)],
+        ]
+        with (
+            patch('sys.argv', ['main.py', '--vs-bot', '--seed', '42', '--radius', '5']),
+            patch('src.distrealms.app.SoloMatch', side_effect=create_game),
+            patch('pygame.event.get', side_effect=events),
+        ):
             app.main()
         self.assertEqual(len(games), 2)
         self.assertTrue(games[0].paused)

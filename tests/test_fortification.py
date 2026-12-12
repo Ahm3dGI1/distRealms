@@ -1,17 +1,19 @@
-from dataclasses import replace
 import unittest
+from dataclasses import replace
 from unittest.mock import Mock
 
-from tests.support import compromised_match
-from tests.support import border_match
 from src.distrealms.game.rules import MatchRules
 from src.distrealms.world.hex import Hex
+from tests.support import border_match, compromised_match
 
 
 class FortificationTests(unittest.TestCase):
     def test_failure_probability_accepts_boundaries_and_rejects_invalid_values(self):
         for chance in (0, 100):
-            self.assertEqual(MatchRules(fortification_failure_percent=chance).fortification_failure_percent, chance)
+            self.assertEqual(
+                MatchRules(fortification_failure_percent=chance).fortification_failure_percent,
+                chance,
+            )
         for chance in (-1, 101, True, 0.3, '30'):
             with self.subTest(chance=chance), self.assertRaises(ValueError):
                 MatchRules(fortification_failure_percent=chance)
@@ -24,7 +26,9 @@ class FortificationTests(unittest.TestCase):
         self.assertTrue(match.view_for(0).observations[target].fortified)
         operation = match.start_capture(0, target)
         started = match.state.tick
-        self.assertEqual(match.operations[operation].finishes_tick, started + match.rules.capture_ticks)
+        self.assertEqual(
+            match.operations[operation].finishes_tick, started + match.rules.capture_ticks
+        )
         match.advance(3_900_000_000)
         self.assertIsNone(match.operations[operation].completion)
         match.advance(100_000_000)
@@ -64,7 +68,9 @@ class FortificationTests(unittest.TestCase):
         self.assertIsNone(match.state.nodes[target].disguised_for)
         self.assertNotIn(target, match.view_for(0).reporting)
         self.assertEqual([match.task_capacity(player) for player in (0, 1)], capacity)
-        self.assertEqual(match.operations[operation].finishes_tick - match.operations[operation].started_tick, 40)
+        self.assertEqual(
+            match.operations[operation].finishes_tick - match.operations[operation].started_tick, 40
+        )
 
     def test_defended_reclaim_preserves_concealed_control_and_evidence(self):
         match = compromised_match()

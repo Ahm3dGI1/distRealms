@@ -11,7 +11,9 @@ from tests.support import border_match
 
 class ClientTests(unittest.TestCase):
     def setUp(self):
-        self.host = LocalHost(Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5)))
+        self.host = LocalHost(
+            Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5))
+        )
         self.addCleanup(self.host.close)
         self.first = MatchClient(self.host.port)
         self.addCleanup(self.first.close)

@@ -41,5 +41,5 @@ class MatchStateTests(unittest.TestCase):
                 MatchState.from_world(world)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     unittest.main()

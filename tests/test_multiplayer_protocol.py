@@ -3,14 +3,16 @@ import unittest
 
 from src.distrealms.game.match import Match
 from src.distrealms.game.rules import MatchRules
-from src.distrealms.multiplayer.codec import public_world, read_world, read_view, view_data
+from src.distrealms.multiplayer.codec import public_world, read_view, read_world, view_data
 from src.distrealms.multiplayer.commands import CommandSession
 from src.distrealms.world.generation import generate_world
 
 
 class ProtocolTests(unittest.TestCase):
     def setUp(self):
-        self.match = Match(generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5))
+        self.match = Match(
+            generate_world(42), MatchRules(report_loss_percent=0, report_hop_ticks=5)
+        )
         self.match.advance(2_500_000_000)
 
     def test_public_map_has_no_seed_or_capital_locations(self):
@@ -65,9 +67,14 @@ class ProtocolTests(unittest.TestCase):
 
     def test_malformed_commands_do_not_modify_the_match(self):
         session = CommandSession(0)
-        for command in ([], {'id': True}, {'id': 1, 'action': 'capture', 'target': [True, 0]},
-                        {'id': 2, 'action': 'verify', 'operation': True},
-                        {'id': 3, 'action': 'restart'}, {'id': 4, 'action': 'capture', 'target': [99, 99]}):
+        for command in (
+            [],
+            {'id': True},
+            {'id': 1, 'action': 'capture', 'target': [True, 0]},
+            {'id': 2, 'action': 'verify', 'operation': True},
+            {'id': 3, 'action': 'restart'},
+            {'id': 4, 'action': 'capture', 'target': [99, 99]},
+        ):
             self.assertFalse(session.execute(self.match, command)['ok'])
         self.assertEqual(self.match.state.players[0].compute, 55)
         self.assertEqual(self.match.operations, {})
