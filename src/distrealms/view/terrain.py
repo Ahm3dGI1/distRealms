@@ -5,19 +5,25 @@ import pygame
 from ..game.reports import Observation
 from ..world.hex import Hex
 from ..world.model import Biome, Terrain, Tile, World
-from .camera import Camera, TILE_HEIGHT, TILE_WIDTH, tile_center
+from .camera import TILE_HEIGHT, TILE_WIDTH, Camera, tile_center
 from .theme import DARK, PAPER, font
 
 ART_DIRECTORY = Path(__file__).resolve().parents[3] / 'assets' / 'world-map'
 PLAYER_COLORS = ((211, 78, 74), (112, 173, 211), (192, 119, 139), (166, 149, 200))
-GROUND_COLORS = {Biome.TEMPERATE: (139, 147, 105), Biome.DESERT: (222, 205, 163),
-                 Biome.ALPINE: (173, 189, 197), Biome.WETLAND: (123, 137, 109)}
+GROUND_COLORS = {
+    Biome.TEMPERATE: (139, 147, 105),
+    Biome.DESERT: (222, 205, 163),
+    Biome.ALPINE: (173, 189, 197),
+    Biome.WETLAND: (123, 137, 109),
+}
 SOURCE_HEX_WIDTH = 240  # Ground width inside the pack's padded 466x405 canvas.
 ROAD_DIRECTIONS = ('SE', 'NE', 'N', 'NW', 'SW', 'S')
 
 
 def variants(*prefixes):
-    return tuple(path.stem for prefix in prefixes for path in sorted(ART_DIRECTORY.glob(prefix + '*.png')))
+    return tuple(
+        path.stem for prefix in prefixes for path in sorted(ART_DIRECTORY.glob(prefix + '*.png'))
+    )
 
 
 GRASS_SPRITES = {
@@ -27,15 +33,30 @@ GRASS_SPRITES = {
     Biome.WETLAND: variants('Hex - Plains (damp)', 'Hex - Wetlands'),
 }
 FOREST_SPRITES = {
-    Biome.TEMPERATE: variants('Hex - Forest, conifer (lush)', 'Hex - Forest, deciduous', 'Hex - Forest, mixed', 'Hex - Sparse Trees (lush)'),
+    Biome.TEMPERATE: variants(
+        'Hex - Forest, conifer (lush)',
+        'Hex - Forest, deciduous',
+        'Hex - Forest, mixed',
+        'Hex - Sparse Trees (lush)',
+    ),
     Biome.DESERT: GRASS_SPRITES[Biome.DESERT],
     Biome.ALPINE: variants('Hex - Forest, conifer (snowy)', 'Hex - Sparse Trees (snowy)'),
     Biome.WETLAND: variants('Hex - Wetlands'),
 }
-MOUNTAIN_SPRITES = {biome: variants(*(f'Hex - Mountains, {height} ({surface})'
-                     for height in ('foothills', 'low', 'medium', 'peak')))
-                    for biome, surface in ((Biome.TEMPERATE, 'lush'), (Biome.DESERT, 'rocky'),
-                                           (Biome.ALPINE, 'snowy'), (Biome.WETLAND, 'lush'))}
+MOUNTAIN_SPRITES = {
+    biome: variants(
+        *(
+            f'Hex - Mountains, {height} ({surface})'
+            for height in ('foothills', 'low', 'medium', 'peak')
+        )
+    )
+    for biome, surface in (
+        (Biome.TEMPERATE, 'lush'),
+        (Biome.DESERT, 'rocky'),
+        (Biome.ALPINE, 'snowy'),
+        (Biome.WETLAND, 'lush'),
+    )
+}
 WATER_SPRITES = variants('Hex - Water - Ocean')
 
 
@@ -44,8 +65,11 @@ def reported_connections(observations):
     for position, observation in (observations or {}).items():
         if observation.owner is None:
             continue
-        directions = tuple(index for index, neighbor in enumerate(position.neighbors())
-                           if neighbor in observations and observations[neighbor].owner == observation.owner)
+        directions = tuple(
+            index
+            for index, neighbor in enumerate(position.neighbors())
+            if neighbor in observations and observations[neighbor].owner == observation.owner
+        )
         if directions:
             connections[position] = directions
     return connections
@@ -73,8 +97,10 @@ class TerrainRenderer:
                 if direction in ('NW', 'SW'):
                     sprite = pygame.transform.flip(sprite, True, False)
             else:
-                filename = {'castle': 'Buildings - City with Wall (blue)',
-                            'castle-red': 'Buildings - City with Wall (red)'}.get(name, name)
+                filename = {
+                    'castle': 'Buildings - City with Wall (blue)',
+                    'castle-red': 'Buildings - City with Wall (red)',
+                }.get(name, name)
                 sprite = pygame.image.load(ART_DIRECTORY / f'{filename}.png').convert_alpha()
             self.originals[name] = sprite
         return self.originals[name]
@@ -104,8 +130,11 @@ class TerrainRenderer:
         if tile.terrain == Terrain.WATER:
             names = WATER_SPRITES
         else:
-            names = {Terrain.GRASS: GRASS_SPRITES, Terrain.FOREST: FOREST_SPRITES,
-                     Terrain.HIGHLANDS: MOUNTAIN_SPRITES}[tile.terrain][tile.biome]
+            names = {
+                Terrain.GRASS: GRASS_SPRITES,
+                Terrain.FOREST: FOREST_SPRITES,
+                Terrain.HIGHLANDS: MOUNTAIN_SPRITES,
+            }[tile.terrain][tile.biome]
         return names[tile.variant % len(names)]
 
     @staticmethod
@@ -116,21 +145,40 @@ class TerrainRenderer:
     def polygon(center, zoom: float):
         x, y = center
         w, h = TILE_WIDTH * zoom / 2, TILE_HEIGHT * zoom / 2
-        return [(round(px), round(py)) for px, py in (
-            (x - w / 2, y - h), (x + w / 2, y - h), (x + w, y),
-            (x + w / 2, y + h), (x - w / 2, y + h), (x - w, y),
-        )]
+        return [
+            (round(px), round(py))
+            for px, py in (
+                (x - w / 2, y - h),
+                (x + w / 2, y - h),
+                (x + w, y),
+                (x + w / 2, y + h),
+                (x - w / 2, y + h),
+                (x - w, y),
+            )
+        ]
 
-    def draw(self, screen, world: World, camera: Camera, selected: Hex | None,
-             hovered: Hex | None, grid: bool, seconds: float,
-             capitals: dict[Hex, int], observations: dict[Hex, Observation] | None = None,
-             vision: set[Hex] | None = None):
+    def draw(
+        self,
+        screen,
+        world: World,
+        camera: Camera,
+        selected: Hex | None,
+        hovered: Hex | None,
+        grid: bool,
+        seconds: float,
+        capitals: dict[Hex, int],
+        observations: dict[Hex, Observation] | None = None,
+        vision: set[Hex] | None = None,
+    ):
         screen.set_clip(camera.viewport)
         screen.fill(PAPER, camera.viewport)
         visible = [(position, camera.to_screen(tile_center(position))) for position in world.tiles]
         margin = round(TILE_HEIGHT * camera.zoom * 2)
-        visible = [(position, point) for position, point in visible
-                   if camera.viewport.inflate(margin, margin).collidepoint(point)]
+        visible = [
+            (position, point)
+            for position, point in visible
+            if camera.viewport.inflate(margin, margin).collidepoint(point)
+        ]
         visible.sort(key=lambda item: (item[1].y, item[1].x))
         for position, point in visible:
             tile = world.tiles[position]
@@ -149,18 +197,29 @@ class TerrainRenderer:
             for position, point in visible:
                 observation = observations.get(position)
                 if observation is not None and observation.owner is not None:
-                    pygame.draw.polygon(screen, PLAYER_COLORS[observation.owner],
-                                        self.polygon(point, camera.zoom), 2)
+                    pygame.draw.polygon(
+                        screen,
+                        PLAYER_COLORS[observation.owner],
+                        self.polygon(point, camera.zoom),
+                        2,
+                    )
         for capital, index in capitals.items():
             point = camera.to_screen(tile_center(capital))
             castle = self.sprite(self.capital_name(index), max(24, round(72 * camera.zoom)))
-            screen.blit(castle, castle.get_rect(midbottom=(round(point.x), round(point.y + 16 * camera.zoom))))
+            screen.blit(
+                castle,
+                castle.get_rect(midbottom=(round(point.x), round(point.y + 16 * camera.zoom))),
+            )
             self.capital_marker(screen, point, TILE_HEIGHT * camera.zoom, index)
         if vision is not None:
             self.draw_fog(screen, visible, camera, vision, observations or {})
         if hovered is not None and hovered != selected:
-            pygame.draw.aalines(screen, (248, 245, 220), True,
-                               self.polygon(camera.to_screen(tile_center(hovered)), camera.zoom))
+            pygame.draw.aalines(
+                screen,
+                (248, 245, 220),
+                True,
+                self.polygon(camera.to_screen(tile_center(hovered)), camera.zoom),
+            )
         if selected is not None:
             corners = self.polygon(camera.to_screen(tile_center(selected)), camera.zoom)
             pygame.draw.polygon(screen, DARK, corners, 5)
@@ -185,7 +244,9 @@ class TerrainRenderer:
 
     def capital_marker(self, screen, point, height, index):
         text = self.label_font.render(f'P{index + 1}', True, DARK)
-        rect = text.get_rect(midbottom=(round(point.x + height * 0.3), round(point.y - height * 0.22)))
+        rect = text.get_rect(
+            midbottom=(round(point.x + height * 0.3), round(point.y - height * 0.22))
+        )
         background = rect.inflate(12, 6)
         pygame.draw.rect(screen, DARK, background.move(0, 2), border_radius=4)
         pygame.draw.rect(screen, PLAYER_COLORS[index], background, border_radius=4)

@@ -21,7 +21,11 @@ class SpectatorViewer(PlayerViewer):
 
     @property
     def subtitle(self):
-        return 'Bot match / full map' if self.perspective is None else f'Bot {self.perspective + 1} / reported view'
+        return (
+            'Bot match / full map'
+            if self.perspective is None
+            else f'Bot {self.perspective + 1} / reported view'
+        )
 
     @property
     def map_label(self):
@@ -32,8 +36,12 @@ class SpectatorViewer(PlayerViewer):
         if self.perspective is not None:
             return self.view.observations
         state = self.simulation.match.state
-        return {position: Observation(node.owner, position, state.tick, node.capital_for, node.fortified)
-                for position, node in state.nodes.items()}
+        return {
+            position: Observation(
+                node.owner, position, state.tick, node.capital_for, node.fortified
+            )
+            for position, node in state.nodes.items()
+        }
 
     @property
     def vision(self):
@@ -119,11 +127,16 @@ class SpectatorViewer(PlayerViewer):
         elif self.simulation.paused:
             self.notice = 'Paused / Space: resume / Tab: view'
         else:
-            self.notice = ('Diamond: concealed / ring: capture' if self.perspective is None
-                           else 'Reported view / Tab: switch view')
+            self.notice = (
+                'Diamond: concealed / ring: capture'
+                if self.perspective is None
+                else 'Reported view / Tab: switch view'
+            )
         super().draw(seconds)
         self.panel(self.watch_bar)
-        for player, label, button in zip((0, 1, None), ('1: Bot 1', '2: Bot 2', '3: World'), self.watch_buttons):
+        for player, label, button in zip(
+            (0, 1, None), ('1: Bot 1', '2: Bot 2', '3: World'), self.watch_buttons
+        ):
             self.button(button, label, primary=self.perspective == player)
         self.button(self.pause_button, 'Resume' if self.simulation.paused else 'Pause')
         self.button(self.speed_button, f'Speed: {self.simulation.speed}x')
@@ -155,9 +168,16 @@ class SpectatorViewer(PlayerViewer):
             return super().selection_notes()
         node = self.simulation.match.state.nodes.get(self.selected)
         if node is not None and node.disguised_for is not None:
-            policy = 'Hides adjacent expansion' if node.reporting_mode == 'hide_expansion' else 'Maintains cover'
-            return [f'Concealed / reports allegiance to Bot {node.disguised_for + 1}',
-                    policy, 'Full-map spectator knowledge only.']
+            policy = (
+                'Hides adjacent expansion'
+                if node.reporting_mode == 'hide_expansion'
+                else 'Maintains cover'
+            )
+            return [
+                f'Concealed / reports allegiance to Bot {node.disguised_for + 1}',
+                policy,
+                'Full-map spectator knowledge only.',
+            ]
         return ['Full map / actual simulation state', 'Bots receive only their own reports.']
 
     def draw_map_indicators(self):
@@ -181,8 +201,13 @@ class SpectatorViewer(PlayerViewer):
                 if length:
                     direction = delta / length
                     for start in range(0, round(length), 9):
-                        pygame.draw.line(self.screen, color, source + direction * start,
-                                         source + direction * min(start + 5, length), 2)
+                        pygame.draw.line(
+                            self.screen,
+                            color,
+                            source + direction * start,
+                            source + direction * min(start + 5, length),
+                            2,
+                        )
             else:
                 pygame.draw.line(self.screen, color, source, target, 2)
             radius = max(6, round(13 * self.camera.zoom))
@@ -192,7 +217,9 @@ class SpectatorViewer(PlayerViewer):
             duration = max(1, operation.finishes_tick - operation.started_tick)
             progress = max(0.01, min(1, elapsed / duration))
             rect = pygame.Rect(center[0] - radius, center[1] - radius, radius * 2, radius * 2)
-            pygame.draw.arc(self.screen, color, rect, -math.pi / 2, -math.pi / 2 + progress * math.tau, 3)
+            pygame.draw.arc(
+                self.screen, color, rect, -math.pi / 2, -math.pi / 2 + progress * math.tau, 3
+            )
         self.screen.set_clip(None)
 
     def draw_conceal_marker(self, point, controller, allegiance):
@@ -209,7 +236,11 @@ class SpectatorViewer(PlayerViewer):
 
     @property
     def activity_height(self):
-        return super().activity_height if self.perspective is not None else 60 + 44 * max(1, len(self.simulation.events))
+        return (
+            super().activity_height
+            if self.perspective is not None
+            else 60 + 44 * max(1, len(self.simulation.events))
+        )
 
     def draw_activity(self):
         if self.perspective is not None:
@@ -219,6 +250,11 @@ class SpectatorViewer(PlayerViewer):
         count = (rect.height - 44) // 44
         for index, event in enumerate(reversed(list(self.simulation.events)[-count:])):
             y = rect.top + 44 + index * 44
-            self.text(f'{event.tick / 10:g}s / Bot {event.player_id + 1} / {event.action}',
-                      rect.left + 18, y, GOLD, self.small)
+            self.text(
+                f'{event.tick / 10:g}s / Bot {event.player_id + 1} / {event.action}',
+                rect.left + 18,
+                y,
+                GOLD,
+                self.small,
+            )
             self.text(event.description, rect.left + 18, y + 18, MUTED, self.small)

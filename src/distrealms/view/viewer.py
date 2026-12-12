@@ -51,12 +51,16 @@ class WorldViewer:
         self.summary_rect = pygame.Rect(256, 0, width - 408, 76)
         self.new_button = pygame.Rect(width - 136, 20, 116, 34)
         self.details_rect = pygame.Rect(20, height - 258, 308, 238)
-        self.close_button = pygame.Rect(self.details_rect.right - 38, self.details_rect.top + 10, 28, 28)
+        self.close_button = pygame.Rect(
+            self.details_rect.right - 38, self.details_rect.top + 10, 28, 28
+        )
         self.hint_rect = pygame.Rect(20, 92, 330, 32)
         self.log_button = pygame.Rect(width - 206, 92, 186, 38)
         self.activity_bounds = pygame.Rect(width - 344, 140, 324, min(352, height - 224))
-        self.player_rows = [pygame.Rect(self.activity_rect.left + 14, self.activity_rect.top + 44 + i * 46,
-                                        296, 40) for i in range(len(self.world.capitals))]
+        self.player_rows = [
+            pygame.Rect(self.activity_rect.left + 14, self.activity_rect.top + 44 + i * 46, 296, 40)
+            for i in range(len(self.world.capitals))
+        ]
         self.toolbar = pygame.Rect(width - 300, height - 62, 280, 42)
         x, y = self.toolbar.left + 6, self.toolbar.top + 5
         self.zoom_out_button = pygame.Rect(x, y, 30, 32)
@@ -92,7 +96,9 @@ class WorldViewer:
             overlays.append(self.details_rect)
         if self.log_open:
             overlays.append(self.activity_rect)
-        return self.camera.viewport.collidepoint(point) and not any(rect.collidepoint(point) for rect in overlays)
+        return self.camera.viewport.collidepoint(point) and not any(
+            rect.collidepoint(point) for rect in overlays
+        )
 
     def tile_at(self, point) -> Hex | None:
         if self.map_contains(point):
@@ -123,7 +129,15 @@ class WorldViewer:
     def button(self, rect, text, primary=False, enabled=True):
         hovered = enabled and rect.collidepoint(pygame.mouse.get_pos())
         primary = primary and enabled
-        color = (72, 109, 83) if hovered and primary else GREEN if primary else (231, 235, 219) if hovered else CARD
+        color = (
+            (72, 109, 83)
+            if hovered and primary
+            else GREEN
+            if primary
+            else (231, 235, 219)
+            if hovered
+            else CARD
+        )
         pygame.draw.rect(self.screen, color, rect, border_radius=6)
         pygame.draw.rect(self.screen, GREEN if primary else EDGE, rect, 1, border_radius=6)
         label = self.small.render(text, True, MUTED if not enabled else CARD if primary else INK)
@@ -139,22 +153,37 @@ class WorldViewer:
         width, height = self.screen.get_size()
         self.screen.fill(PAPER)
         hovered = self.tile_at(pygame.mouse.get_pos())
-        self.art.draw(self.screen, self.world, self.camera, self.selected, hovered, self.grid, seconds,
-                      self.capitals, self.observations, self.vision)
+        self.art.draw(
+            self.screen,
+            self.world,
+            self.camera,
+            self.selected,
+            hovered,
+            self.grid,
+            seconds,
+            self.capitals,
+            self.observations,
+            self.vision,
+        )
         self.draw_map_indicators()
         pygame.draw.rect(self.screen, DARK, (0, 0, width, 76))
         pygame.draw.polygon(self.screen, GOLD, self.art.polygon((28, 30), 0.15), 2)
         self.text('DistRealms', 48, 9, CARD, self.title)
         self.text(self.subtitle, 49, 43, (178, 195, 174), self.small)
         self.draw_summary()
-        self.button(self.new_button, 'New world [R]' if self.can_regenerate else 'Shared match',
-                    enabled=self.can_regenerate)
+        self.button(
+            self.new_button,
+            'New world [R]' if self.can_regenerate else 'Shared match',
+            enabled=self.can_regenerate,
+        )
         self.draw_overlays()
         self.panel(self.hint_rect)
         hint = self.notice or f'{self.map_label}  /  Drag to pan  /  G: grid'
         self.text(hint, self.hint_rect.left + 12, self.hint_rect.top + 7, MUTED, self.small)
         if self.selected is None:
-            self.text('Select a node to read its latest information', 20, height - 43, MUTED, self.small)
+            self.text(
+                'Select a node to read its latest information', 20, height - 43, MUTED, self.small
+            )
         self.panel(self.toolbar)
         self.button(self.zoom_out_button, '-')
         self.button(self.zoom_in_button, '+')
@@ -187,7 +216,11 @@ class WorldViewer:
     def selection_status(self):
         if self.selected in self.capitals:
             return f'Player {self.capitals[self.selected] + 1} capital'
-        return 'Open ground' if self.world.tiles[self.selected].terrain.passable else 'Impassable terrain'
+        return (
+            'Open ground'
+            if self.world.tiles[self.selected].terrain.passable
+            else 'Impassable terrain'
+        )
 
     def selection_notes(self):
         return ['Full world preview', 'Ownership is visible in this mode.']
@@ -201,8 +234,11 @@ class WorldViewer:
         self.text(f'{tile.biome.value} / {tile.terrain.value}', x, y + 75, MUTED, self.small)
         icon = pygame.Rect(rect.right - 80, y + 83, 60, 60)
         pygame.draw.circle(self.screen, (233, 235, 218), icon.center, 30)
-        name = (self.art.capital_name(self.capitals[self.selected])
-                if self.selected in self.capitals else self.art.tile_name(tile))
+        name = (
+            self.art.capital_name(self.capitals[self.selected])
+            if self.selected in self.capitals
+            else self.art.tile_name(tile)
+        )
         if self.observations is not None and self.selected not in self.observations:
             name += '-unknown'
         sprite = self.art.sprite(name, 54)
@@ -213,8 +249,19 @@ class WorldViewer:
             self.text(line, x, divider + 13 + index * 23, MUTED if index else GREEN, self.small)
 
     def draw_activity(self):
-        self.text('Starting capitals', self.activity_rect.left + 18, self.activity_rect.top + 14, font=self.heading)
+        self.text(
+            'Starting capitals',
+            self.activity_rect.left + 18,
+            self.activity_rect.top + 14,
+            font=self.heading,
+        )
         for index, (capital, rect) in enumerate(zip(self.world.capitals, self.player_rows)):
             pygame.draw.circle(self.screen, PLAYER_COLORS[index], (rect.left + 10, rect.centery), 5)
             self.text(f'Player {index + 1}', rect.left + 25, rect.top + 2)
-            self.text(f'Node {capital.q}, {capital.r} / click to locate', rect.left + 25, rect.top + 22, MUTED, self.small)
+            self.text(
+                f'Node {capital.q}, {capital.r} / click to locate',
+                rect.left + 25,
+                rect.top + 22,
+                MUTED,
+                self.small,
+            )

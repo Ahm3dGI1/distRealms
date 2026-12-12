@@ -33,14 +33,21 @@ class PlayerViewer(WorldViewer):
 
     @property
     def vision(self):
-        return {nearby for position, observation in self.observations.items()
-                if observation.owner == self.view.player_id
-                for nearby in (position, *position.neighbors()) if nearby in self.world.tiles}
+        return {
+            nearby
+            for position, observation in self.observations.items()
+            if observation.owner == self.view.player_id
+            for nearby in (position, *position.neighbors())
+            if nearby in self.world.tiles
+        }
 
     @property
     def capitals(self):
-        return {position: observation.capital_for for position, observation in self.observations.items()
-                if observation.capital_for is not None}
+        return {
+            position: observation.capital_for
+            for position, observation in self.observations.items()
+            if observation.capital_for is not None
+        }
 
     def layout(self):
         super().layout()
@@ -48,8 +55,12 @@ class PlayerViewer(WorldViewer):
         self.details_rect.top -= 38
         self.details_rect.height += 38
         self.close_button.top -= 38
-        self.capture_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 100, 190, 32)
-        self.verify_button = pygame.Rect(self.details_rect.left + 18, self.details_rect.top + 118, 190, 30)
+        self.capture_button = pygame.Rect(
+            self.details_rect.left + 18, self.details_rect.top + 100, 190, 32
+        )
+        self.verify_button = pygame.Rect(
+            self.details_rect.left + 18, self.details_rect.top + 118, 190, 30
+        )
         self.fortify_button = self.capture_button.copy()
         self.conceal_button = self.capture_button.move(0, 40)
         self.inspection_button = self.conceal_button.copy()
@@ -75,16 +86,30 @@ class PlayerViewer(WorldViewer):
         free = max(0, self.view.task_capacity - self.view.reserved_slots)
         overdue = self.overdue_operations()
         if overdue and self.tasks_rect.collidepoint(pygame.mouse.get_pos()):
-            pygame.draw.rect(self.screen, (50, 66, 57), self.tasks_rect.inflate(-12, -8), border_radius=6)
-        self.metric(x + width // 2, 'FREE TASK SLOTS', f'{free} / {self.view.task_capacity}',
-                    f'{len(overdue)} overdue' if overdue else '')
+            pygame.draw.rect(
+                self.screen, (50, 66, 57), self.tasks_rect.inflate(-12, -8), border_radius=6
+            )
+        self.metric(
+            x + width // 2,
+            'FREE TASK SLOTS',
+            f'{free} / {self.view.task_capacity}',
+            f'{len(overdue)} overdue' if overdue else '',
+        )
 
     def overdue_operations(self):
-        return tuple(operation for operation in self.view.operations if operation.overdue(self.view.tick))
+        return tuple(
+            operation for operation in self.view.operations if operation.overdue(self.view.tick)
+        )
 
     def selected_operation(self):
-        return next((operation for operation in reversed(self.view.operations)
-                     if operation.target == self.selected and not operation.confirmed), None)
+        return next(
+            (
+                operation
+                for operation in reversed(self.view.operations)
+                if operation.target == self.selected and not operation.confirmed
+            ),
+            None,
+        )
 
     def capture_owner(self):
         observation = self.observations.get(self.selected)
@@ -98,8 +123,11 @@ class PlayerViewer(WorldViewer):
     def capture_blocker(self):
         if not self.play_enabled or self.view.winner is not None:
             return 'Match is not running'
-        if not any((observation := self.observations.get(neighbor)) is not None
-                   and observation.owner == self.view.player_id for neighbor in self.selected.neighbors()):
+        if not any(
+            (observation := self.observations.get(neighbor)) is not None
+            and observation.owner == self.view.player_id
+            for neighbor in self.selected.neighbors()
+        ):
             return 'Needs an adjacent owned node'
         if self.view.task_capacity - self.view.reserved_slots < self.view.capture_slots:
             return 'Wait for a free task slot'
@@ -114,7 +142,11 @@ class PlayerViewer(WorldViewer):
             return None
         if self.selected is not None and self.capture_button.collidepoint(point):
             observation = self.observations.get(self.selected)
-            if observation is not None and self.capture_owner() != self.view.player_id and not self.selected_operation():
+            if (
+                observation is not None
+                and self.capture_owner() != self.view.player_id
+                and not self.selected_operation()
+            ):
                 if self.capture_blocker() is None:
                     return self.selected
             return None
@@ -123,10 +155,16 @@ class PlayerViewer(WorldViewer):
     def node_action_at(self, point):
         observation = self.observations.get(self.selected)
         control = self.view.reporting.get(self.selected)
-        if (self.play_enabled and self.view.winner is None and observation is not None
-                and self.selected_operation() is None and self.inspection_button.collidepoint(point)
-                and observation.owner == self.view.player_id
-                and self.view.compute >= self.view.inspection_cost and not self.inspection_cooling_down()):
+        if (
+            self.play_enabled
+            and self.view.winner is None
+            and observation is not None
+            and self.selected_operation() is None
+            and self.inspection_button.collidepoint(point)
+            and observation.owner == self.view.player_id
+            and self.view.compute >= self.view.inspection_cost
+            and not self.inspection_cooling_down()
+        ):
             return 'cross_check', self.selected
         if control is not None and self.capture_owner() == self.view.player_id:
             if self.play_enabled and self.view.winner is None:
@@ -135,15 +173,28 @@ class PlayerViewer(WorldViewer):
                 if self.hide_button.collidepoint(point) and control.mode != 'hide_expansion':
                     return 'hide_expansion', self.selected
             return None
-        if (self.play_enabled and self.view.winner is None and observation is not None
-                and observation.owner is not None and observation.owner != self.view.player_id
-                and observation.capital_for is None and self.selected_operation() is None
-                and self.capture_blocker() is None and self.conceal_button.collidepoint(point)):
+        if (
+            self.play_enabled
+            and self.view.winner is None
+            and observation is not None
+            and observation.owner is not None
+            and observation.owner != self.view.player_id
+            and observation.capital_for is None
+            and self.selected_operation() is None
+            and self.capture_blocker() is None
+            and self.conceal_button.collidepoint(point)
+        ):
             return 'conceal', self.selected
-        if (self.play_enabled and self.view.winner is None and observation is not None
-                and self.capture_owner() == self.view.player_id and not observation.fortified
-                and self.selected_operation() is None and self.view.compute >= self.view.fortification_cost
-                and self.fortify_button.collidepoint(point)):
+        if (
+            self.play_enabled
+            and self.view.winner is None
+            and observation is not None
+            and self.capture_owner() == self.view.player_id
+            and not observation.fortified
+            and self.selected_operation() is None
+            and self.view.compute >= self.view.fortification_cost
+            and self.fortify_button.collidepoint(point)
+        ):
             return 'fortify', self.selected
         return None
 
@@ -156,10 +207,15 @@ class PlayerViewer(WorldViewer):
 
     def verification_at(self, point):
         operation = self.selected_operation()
-        if (self.play_enabled and self.view.winner is None and operation is not None and operation.overdue(self.view.tick)
-                and not operation.verification_pending(self.view.tick)
-                and self.view.compute >= self.view.verification_cost
-                and self.verify_button.collidepoint(point)):
+        if (
+            self.play_enabled
+            and self.view.winner is None
+            and operation is not None
+            and operation.overdue(self.view.tick)
+            and not operation.verification_pending(self.view.tick)
+            and self.view.compute >= self.view.verification_cost
+            and self.verify_button.collidepoint(point)
+        ):
             return operation.id
         return None
 
@@ -169,8 +225,18 @@ class PlayerViewer(WorldViewer):
         control = self.view.reporting.get(self.selected)
         if control is not None and self.capture_owner() == self.view.player_id:
             enabled = self.play_enabled and self.view.winner is None
-            self.button(self.cover_button, 'Maintain cover', primary=control.mode == 'cover', enabled=enabled)
-            self.button(self.hide_button, 'Hide expansion', primary=control.mode == 'hide_expansion', enabled=enabled)
+            self.button(
+                self.cover_button,
+                'Maintain cover',
+                primary=control.mode == 'cover',
+                enabled=enabled,
+            )
+            self.button(
+                self.hide_button,
+                'Hide expansion',
+                primary=control.mode == 'hide_expansion',
+                enabled=enabled,
+            )
             self.draw_cross_check_button()
             self.text('Reporting policy / no compute cost', x, y + 175, MUTED, self.small)
             return
@@ -182,62 +248,123 @@ class PlayerViewer(WorldViewer):
                 self.text('Reply pending / slot still held.', x, y + 124, MUTED, self.small)
             elif operation.overdue(self.view.tick):
                 retried = operation.verification_deadline_tick is not None
-                self.text('Status reply overdue' if retried else 'Completion overdue', x, y + 96, GOLD, self.small)
+                self.text(
+                    'Status reply overdue' if retried else 'Completion overdue',
+                    x,
+                    y + 96,
+                    GOLD,
+                    self.small,
+                )
                 cost = self.view.verification_cost
                 enabled = self.play_enabled and self.view.compute >= cost
-                label = f'Check status / {cost} compute' if enabled else f'Need {cost} compute to check'
+                label = (
+                    f'Check status / {cost} compute' if enabled else f'Need {cost} compute to check'
+                )
                 self.button(self.verify_button, label, primary=True, enabled=enabled)
             elif remaining:
-                self.text(f'Capturing / {remaining / TICKS_PER_SECOND:.1f}s left', x, y + 104, GREEN, self.small)
-                fraction = (self.view.tick - operation.started_tick) / (operation.finishes_tick - operation.started_tick)
+                self.text(
+                    f'Capturing / {remaining / TICKS_PER_SECOND:.1f}s left',
+                    x,
+                    y + 104,
+                    GREEN,
+                    self.small,
+                )
+                fraction = (self.view.tick - operation.started_tick) / (
+                    operation.finishes_tick - operation.started_tick
+                )
                 pygame.draw.rect(self.screen, EDGE, (x, y + 131, 190, 5), border_radius=2)
-                pygame.draw.rect(self.screen, GREEN, (x, y + 131, round(190 * fraction), 5), border_radius=2)
+                pygame.draw.rect(
+                    self.screen, GREEN, (x, y + 131, round(190 * fraction), 5), border_radius=2
+                )
             else:
                 self.text('Awaiting completion report', x, y + 100, GREEN, self.small)
                 self.text('Task slot remains reserved.', x, y + 124, MUTED, self.small)
             return
-        previous = next((operation for operation in reversed(self.view.operations)
-                         if operation.target == self.selected and operation.confirmed), None)
+        previous = next(
+            (
+                operation
+                for operation in reversed(self.view.operations)
+                if operation.target == self.selected and operation.confirmed
+            ),
+            None,
+        )
         if previous is not None:
-            outcome = {'captured': 'Capture confirmed', 'unavailable': 'Capture failed: target claimed',
-                       'source_lost': 'Capture stopped: source lost',
-                       'defended': 'Capture failed: fortified'}[previous.outcome]
+            outcome = {
+                'captured': 'Capture confirmed',
+                'unavailable': 'Capture failed: target claimed',
+                'source_lost': 'Capture stopped: source lost',
+                'defended': 'Capture failed: fortified',
+            }[previous.outcome]
             if previous.disguised and previous.outcome == 'captured':
                 outcome = 'Concealed capture confirmed'
-            self.text(outcome, x, y + 175, GREEN if previous.outcome == 'captured' else GOLD, self.small)
+            self.text(
+                outcome, x, y + 175, GREEN if previous.outcome == 'captured' else GOLD, self.small
+            )
         observation = self.observations.get(self.selected)
         if observation is not None and self.capture_owner() == self.view.player_id:
             if observation.fortified:
-                self.text(f'Fortified / {self.view.fortification_failure_percent}% block chance',
-                          x, y + 110, GREEN, self.small)
+                self.text(
+                    f'Fortified / {self.view.fortification_failure_percent}% block chance',
+                    x,
+                    y + 110,
+                    GREEN,
+                    self.small,
+                )
             else:
                 cost = self.view.fortification_cost
-                self.button(self.fortify_button, f'Fortify / {cost} compute',
-                            enabled=self.play_enabled and self.view.winner is None and self.view.compute >= cost)
-                self.text(f'{self.view.fortification_failure_percent}% block', self.details_rect.right - 80,
-                          y + 149, MUTED, self.small)
+                self.button(
+                    self.fortify_button,
+                    f'Fortify / {cost} compute',
+                    enabled=self.play_enabled
+                    and self.view.winner is None
+                    and self.view.compute >= cost,
+                )
+                self.text(
+                    f'{self.view.fortification_failure_percent}% block',
+                    self.details_rect.right - 80,
+                    y + 149,
+                    MUTED,
+                    self.small,
+                )
         if observation is not None and self.capture_owner() != self.view.player_id:
             blocker = self.capture_blocker()
             name = 'Reclaim' if observation.owner == self.view.player_id else 'Capture'
-            self.button(self.capture_button, blocker or f'{name} / {self.view.capture_cost} compute',
-                        primary=True, enabled=blocker is None)
+            self.button(
+                self.capture_button,
+                blocker or f'{name} / {self.view.capture_cost} compute',
+                primary=True,
+                enabled=blocker is None,
+            )
             duration = self.view.capture_ticks / TICKS_PER_SECOND
             if previous is None:
                 detail = f'{duration:g}s / {self.view.capture_slots} task slot'
                 if observation.fortified:
                     detail = f'{duration:g}s / {self.view.capture_slots} slot / {100 - self.view.fortification_failure_percent}% success'
                 self.text(detail, x, y + 175, MUTED, self.small)
-            if observation.owner is not None and observation.owner != self.view.player_id and observation.capital_for is None:
+            if (
+                observation.owner is not None
+                and observation.owner != self.view.player_id
+                and observation.capital_for is None
+            ):
                 self.button(self.conceal_button, 'Capture concealed', enabled=blocker is None)
         if observation is not None and observation.owner == self.view.player_id:
             self.draw_cross_check_button()
 
     def draw_cross_check_button(self):
         cooling = self.inspection_cooling_down()
-        label = 'Cross-check requested' if cooling else f'Cross-check / {self.view.inspection_cost} compute'
-        self.button(self.inspection_button, label,
-                    enabled=self.play_enabled and self.view.winner is None and not cooling
-                    and self.view.compute >= self.view.inspection_cost)
+        label = (
+            'Cross-check requested'
+            if cooling
+            else f'Cross-check / {self.view.inspection_cost} compute'
+        )
+        self.button(
+            self.inspection_button,
+            label,
+            enabled=self.play_enabled
+            and self.view.winner is None
+            and not cooling
+            and self.view.compute >= self.view.inspection_cost,
+        )
 
     def selection_status(self):
         observation = self.observations.get(self.selected)
@@ -259,12 +386,22 @@ class PlayerViewer(WorldViewer):
             return ['No ownership report received.', 'Nearby owned nodes reveal this area.']
         control = self.view.reporting.get(self.selected)
         if control is not None and self.capture_owner() == self.view.player_id:
-            hidden = sum(claim is None and (known := self.observations.get(position)) is not None
-                         and known.owner == self.view.player_id for position, claim in control.claims)
-            behavior = (f'{hidden} adjacent owned nodes shown neutral' if control.mode == 'hide_expansion'
-                        else 'Neighbor claims follow normal reports')
-            return [f'Reports this node as Player {control.former_owner + 1}', behavior,
-                    'Other sources can contradict this claim.']
+            hidden = sum(
+                claim is None
+                and (known := self.observations.get(position)) is not None
+                and known.owner == self.view.player_id
+                for position, claim in control.claims
+            )
+            behavior = (
+                f'{hidden} adjacent owned nodes shown neutral'
+                if control.mode == 'hide_expansion'
+                else 'Neighbor claims follow normal reports'
+            )
+            return [
+                f'Reports this node as Player {control.former_owner + 1}',
+                behavior,
+                'Other sources can contradict this claim.',
+            ]
         inspection = self.view.inspections.get(self.selected)
         started = self.view.inspection_started.get(self.selected)
         if started is not None and (inspection is None or inspection.observed_tick < started):
@@ -274,20 +411,32 @@ class PlayerViewer(WorldViewer):
         if inspection is not None:
             age = (self.view.tick - inspection.observed_tick) / TICKS_PER_SECOND
             owner = 'neutral' if inspection.owner is None else f'Player {inspection.owner + 1}'
-            status = 'Conflicts with report' if inspection.owner != observation.owner else 'Matches report'
-            return [f'Cross-check: {owner} / {age:g}s ago',
-                    f'{status} / via {inspection.observer.q}, {inspection.observer.r}']
+            status = (
+                'Conflicts with report'
+                if inspection.owner != observation.owner
+                else 'Matches report'
+            )
+            return [
+                f'Cross-check: {owner} / {age:g}s ago',
+                f'{status} / via {inspection.observer.q}, {inspection.observer.r}',
+            ]
         source = self.selected if observation.owner == self.view.player_id else observation.observer
         received = self.view.last_received.get(source)
         if received is None:
             if self.view.source_overdue(source):
-                return ['No report received / overdue', 'Silence does not prove the node has failed.']
+                return [
+                    'No report received / overdue',
+                    'Silence does not prove the node has failed.',
+                ]
             return ['No report from this node yet.', 'Nearby owned nodes report this area.']
         elapsed = self.view.tick - received
         age = f'{elapsed / TICKS_PER_SECOND:.1f}s ago'
         if observation.owner == self.view.player_id:
             if self.view.source_overdue(source):
-                return [f'Last report: {age} / overdue', 'Silence does not prove the node has failed.']
+                return [
+                    f'Last report: {age} / overdue',
+                    'Silence does not prove the node has failed.',
+                ]
             return [f'Last report from this node: {age}', 'Updates this node and its neighbors.']
         name = 'your capital' if source == self.view.capital else f'node {source.q}, {source.r}'
         return [f'Source: {name}', f'Last received from source: {age}']
@@ -302,8 +451,10 @@ class PlayerViewer(WorldViewer):
                 self.draw_source_marker(position, point)
         for operation in self.overdue_operations():
             point = self.camera.to_screen(tile_center(operation.target))
-            center = (round(point.x + TILE_WIDTH * self.camera.zoom * 0.26),
-                      round(point.y - TILE_HEIGHT * self.camera.zoom * 0.22))
+            center = (
+                round(point.x + TILE_WIDTH * self.camera.zoom * 0.26),
+                round(point.y - TILE_HEIGHT * self.camera.zoom * 0.22),
+            )
             radius = 8 if self.camera.zoom >= 0.6 else 3
             pygame.draw.circle(self.screen, DARK, center, radius + 2)
             pygame.draw.circle(self.screen, GOLD, center, radius)
@@ -311,13 +462,22 @@ class PlayerViewer(WorldViewer):
                 label = self.small.render('!', True, DARK)
                 self.screen.blit(label, label.get_rect(center=center))
         control = self.view.reporting.get(self.selected)
-        if control is not None and control.mode == 'hide_expansion' and self.capture_owner() == self.view.player_id:
+        if (
+            control is not None
+            and control.mode == 'hide_expansion'
+            and self.capture_owner() == self.view.player_id
+        ):
             for position, claim in control.claims:
                 known = self.observations.get(position)
                 if claim is None and known is not None and known.owner == self.view.player_id:
                     point = self.camera.to_screen(tile_center(position))
-                    pygame.draw.circle(self.screen, GOLD, (round(point.x), round(point.y)),
-                                       max(3, round(7 * self.camera.zoom)), 1)
+                    pygame.draw.circle(
+                        self.screen,
+                        GOLD,
+                        (round(point.x), round(point.y)),
+                        max(3, round(7 * self.camera.zoom)),
+                        1,
+                    )
         self.screen.set_clip(None)
 
     def draw_source_marker(self, position, point):
@@ -361,35 +521,67 @@ class PlayerViewer(WorldViewer):
         rect = self.activity_rect
         x = rect.left + 18
         self.text('Signal log', x, rect.top + 14, font=self.heading)
-        self.text(f'{len(self.observations)} nodes with ownership reports', x, rect.top + 42, MUTED, self.small)
-        security = (f'{self.view.rejected_reports} invalid signatures rejected' if self.view.rejected_reports
-                    else 'Origin checked / claims may still be false')
+        self.text(
+            f'{len(self.observations)} nodes with ownership reports',
+            x,
+            rect.top + 42,
+            MUTED,
+            self.small,
+        )
+        security = (
+            f'{self.view.rejected_reports} invalid signatures rejected'
+            if self.view.rejected_reports
+            else 'Origin checked / claims may still be false'
+        )
         self.text(security, x, rect.top + 59, MUTED, self.small)
         if not self.view.reports:
             self.text('Listening for the first report...', x, rect.top + 86, MUTED)
             interval = self.view.report_interval_ticks / TICKS_PER_SECOND
             hop = self.view.report_hop_ticks / TICKS_PER_SECOND
-            self.text(f'Every {interval:g}s / {hop:g}s per connection.', x, rect.top + 112, MUTED, self.small)
+            self.text(
+                f'Every {interval:g}s / {hop:g}s per connection.',
+                x,
+                rect.top + 112,
+                MUTED,
+                self.small,
+            )
             return
         count = (rect.height - 76) // 88
         for index, (origin, updates) in enumerate(self.recent_sources()[:count]):
             received = updates[0]
-            source = 'Your capital' if origin == self.view.capital else f'Node {origin.q}, {origin.r}'
+            source = (
+                'Your capital' if origin == self.view.capital else f'Node {origin.q}, {origin.r}'
+            )
             age = (self.view.tick - received.received_tick) / TICKS_PER_SECOND
             y = rect.top + 76 + index * 88
             pygame.draw.circle(self.screen, GREEN, (x + 3, y + 8), 3)
             self.text(source, x + 16, y - 2)
             self.text(f'{age:.1f}s ago', rect.right - 76, y, MUTED, self.small)
-            transit = max(1, len(received.report.route) - 1) * self.view.report_hop_ticks / TICKS_PER_SECOND
-            self.text(f'{len(received.report.observations)} observations / {transit:g}s transit',
-                      x + 16, y + 21, MUTED, self.small)
+            transit = (
+                max(1, len(received.report.route) - 1)
+                * self.view.report_hop_ticks
+                / TICKS_PER_SECOND
+            )
+            self.text(
+                f'{len(received.report.observations)} observations / {transit:g}s transit',
+                x + 16,
+                y + 21,
+                MUTED,
+                self.small,
+            )
             if len(updates) > 1:
                 previous = dict(updates[1].report.observations)
-                changed = sum(position not in previous or
-                              (observation.owner, observation.capital_for) !=
-                              (previous[position].owner, previous[position].capital_for)
-                              for position, observation in received.report.observations)
-                detail = f'{changed} ownership changes' if changed else 'No ownership changes in latest update'
+                changed = sum(
+                    position not in previous
+                    or (observation.owner, observation.capital_for)
+                    != (previous[position].owner, previous[position].capital_for)
+                    for position, observation in received.report.observations
+                )
+                detail = (
+                    f'{changed} ownership changes'
+                    if changed
+                    else 'No ownership changes in latest update'
+                )
             else:
                 detail = 'First update in recent history'
             self.text(detail, x + 16, y + 42, GREEN, self.small)

@@ -4,7 +4,6 @@ import pygame
 
 from .theme import CARD, DARK, EDGE, GOLD, GREEN, INK, MUTED, PAPER, font
 
-
 MODES = (
     ('vs_bot', 'Play vs bot', 'Play a full match against a computer opponent.'),
     ('sandbox', 'Sandbox', 'Explore and experiment. No active opponent.'),
@@ -17,8 +16,9 @@ MODES = (
 class MenuView:
     def __init__(self, screen, args):
         self.screen = screen
-        self.mode_index = next((i for i, mode in enumerate(MODES)
-                                if getattr(args, mode[0], False)), 0)
+        self.mode_index = next(
+            (i for i, mode in enumerate(MODES) if getattr(args, mode[0], False)), 0
+        )
         self.seed_text = '' if args.seed is None else str(args.seed)
         self.radius = args.radius
         self.message_loss = args.message_loss
@@ -51,10 +51,13 @@ class MenuView:
         left_width = round(available * 0.56)
         top = 154
         self.modes_rect = pygame.Rect(margin, top, left_width, height - top - 48)
-        self.settings_rect = pygame.Rect(self.modes_rect.right + gap, top,
-                                         available - left_width, 274)
-        self.mode_buttons = [pygame.Rect(self.modes_rect.x + 14, top + 44 + i * 70,
-                                          left_width - 28, 62) for i in range(len(MODES))]
+        self.settings_rect = pygame.Rect(
+            self.modes_rect.right + gap, top, available - left_width, 274
+        )
+        self.mode_buttons = [
+            pygame.Rect(self.modes_rect.x + 14, top + 44 + i * 70, left_width - 28, 62)
+            for i in range(len(MODES))
+        ]
         x, y = self.settings_rect.x + 18, self.settings_rect.y + 52
         field_width = self.settings_rect.width - 36
         self.seed_rect = pygame.Rect(x, y + 20, field_width, 34)
@@ -62,16 +65,27 @@ class MenuView:
         self.loss_rect = pygame.Rect(x, y + 168, field_width, 34)
         self.radius_buttons = self.step_buttons(self.radius_rect)
         self.loss_buttons = self.step_buttons(self.loss_rect)
-        self.start_button = pygame.Rect(self.settings_rect.x, self.settings_rect.bottom + 18,
-                                        self.settings_rect.width, 44)
-        self.quit_button = pygame.Rect(self.settings_rect.right - 72, self.start_button.bottom + 12, 72, 30)
-        self.focus_rects = [*self.mode_buttons, self.seed_rect, self.radius_rect, self.loss_rect,
-                            self.start_button, self.quit_button]
+        self.start_button = pygame.Rect(
+            self.settings_rect.x, self.settings_rect.bottom + 18, self.settings_rect.width, 44
+        )
+        self.quit_button = pygame.Rect(
+            self.settings_rect.right - 72, self.start_button.bottom + 12, 72, 30
+        )
+        self.focus_rects = [
+            *self.mode_buttons,
+            self.seed_rect,
+            self.radius_rect,
+            self.loss_rect,
+            self.start_button,
+            self.quit_button,
+        ]
 
     @staticmethod
     def step_buttons(rect):
-        return (pygame.Rect(rect.x, rect.y, 36, rect.height),
-                pygame.Rect(rect.right - 36, rect.y, 36, rect.height))
+        return (
+            pygame.Rect(rect.x, rect.y, 36, rect.height),
+            pygame.Rect(rect.right - 36, rect.y, 36, rect.height),
+        )
 
     def start(self):
         try:
@@ -103,12 +117,15 @@ class MenuView:
             elif self.quit_button.collidepoint(point):
                 return 'quit'
             for focus, buttons, attr, step, low, high in (
-                    (self.radius_focus, self.radius_buttons, 'radius', 1, 5, 20),
-                    (self.loss_focus, self.loss_buttons, 'message_loss', 5, 0, 100)):
+                (self.radius_focus, self.radius_buttons, 'radius', 1, 5, 20),
+                (self.loss_focus, self.loss_buttons, 'message_loss', 5, 0, 100),
+            ):
                 for direction, rect in zip((-1, 1), buttons):
                     if rect.collidepoint(point):
                         self.focus = focus
-                        setattr(self, attr, max(low, min(high, getattr(self, attr) + direction * step)))
+                        setattr(
+                            self, attr, max(low, min(high, getattr(self, attr) + direction * step))
+                        )
         elif event.type == pygame.KEYDOWN:
             if event.key == pygame.K_ESCAPE:
                 return 'quit'
@@ -173,13 +190,17 @@ class MenuView:
     def draw_network(self, seconds):
         width = self.screen.get_width()
         center = pygame.Vector2(width - 135, 75)
-        positions = [center] + [center + pygame.Vector2(math.cos(i * math.tau / 6),
-                                                       math.sin(i * math.tau / 6)) * 48 for i in range(6)]
+        positions = [center] + [
+            center + pygame.Vector2(math.cos(i * math.tau / 6), math.sin(i * math.tau / 6)) * 48
+            for i in range(6)
+        ]
         for point in positions[1:]:
             pygame.draw.line(self.screen, (71, 95, 78), center, point, 2)
         for index, point in enumerate(positions):
-            corners = [point + pygame.Vector2(math.cos(i * math.tau / 6),
-                                              math.sin(i * math.tau / 6)) * 14 for i in range(6)]
+            corners = [
+                point + pygame.Vector2(math.cos(i * math.tau / 6), math.sin(i * math.tau / 6)) * 14
+                for i in range(6)
+            ]
             pygame.draw.polygon(self.screen, (46, 67, 55), corners)
             pygame.draw.polygon(self.screen, GOLD if index == 0 else (119, 145, 118), corners, 2)
         progress = (seconds * 0.25) % 1
@@ -196,43 +217,79 @@ class MenuView:
         self.text('REAL-TIME STRATEGY', (left + 2, 112), GOLD, self.small)
         self.draw_network(seconds)
         self.panel(self.modes_rect)
-        self.text('CHOOSE A MODE', (self.modes_rect.x + 20, self.modes_rect.y + 16), MUTED, self.small)
+        self.text(
+            'CHOOSE A MODE', (self.modes_rect.x + 20, self.modes_rect.y + 16), MUTED, self.small
+        )
         for index, (_, title, description) in enumerate(MODES):
             rect = self.mode_buttons[index]
             selected = index == self.mode_index
-            pygame.draw.rect(self.screen, (235, 239, 223) if selected else CARD, rect, border_radius=6)
-            pygame.draw.rect(self.screen, GREEN if selected else EDGE, rect, 2 if selected else 1, border_radius=6)
+            pygame.draw.rect(
+                self.screen, (235, 239, 223) if selected else CARD, rect, border_radius=6
+            )
+            pygame.draw.rect(
+                self.screen,
+                GREEN if selected else EDGE,
+                rect,
+                2 if selected else 1,
+                border_radius=6,
+            )
             if selected:
-                pygame.draw.rect(self.screen, GREEN, (rect.x, rect.y + 10, 4, rect.height - 20), border_radius=2)
+                pygame.draw.rect(
+                    self.screen, GREEN, (rect.x, rect.y + 10, 4, rect.height - 20), border_radius=2
+                )
             self.text(title, (rect.x + 15, rect.y + 8), face=self.heading)
             self.wrapped(description, (rect.x + 15, rect.y + 33), rect.width - 30)
         self.panel(self.settings_rect)
         x, y = self.settings_rect.x + 18, self.settings_rect.y + 17
         self.text('MATCH SETTINGS', (x, y), MUTED, self.small)
-        for label, rect in (('World seed', self.seed_rect), ('Map radius', self.radius_rect),
-                            ('Message loss per hop', self.loss_rect)):
+        for label, rect in (
+            ('World seed', self.seed_rect),
+            ('Map radius', self.radius_rect),
+            ('Message loss per hop', self.loss_rect),
+        ):
             self.text(label, (rect.x, rect.y - 20), MUTED, self.small)
         pygame.draw.rect(self.screen, PAPER, self.seed_rect, border_radius=5)
         pygame.draw.rect(self.screen, EDGE, self.seed_rect, 1, border_radius=5)
-        seed_label = self.seed_text or ('Type a seed' if self.focus == self.seed_focus else 'Random each match')
+        seed_label = self.seed_text or (
+            'Type a seed' if self.focus == self.seed_focus else 'Random each match'
+        )
         while self.body.size(seed_label)[0] > self.seed_rect.width - 24:
             seed_label = seed_label[1:]
-        self.text(seed_label, (self.seed_rect.x + 10, self.seed_rect.y + 7), INK if self.seed_text else MUTED)
+        self.text(
+            seed_label,
+            (self.seed_rect.x + 10, self.seed_rect.y + 7),
+            INK if self.seed_text else MUTED,
+        )
         if self.focus == self.seed_focus and int(seconds * 2) % 2 == 0:
-            cursor = self.seed_rect.x + 11 + self.body.size(self.seed_text[-len(seed_label):])[0]
-            pygame.draw.line(self.screen, GREEN, (cursor, self.seed_rect.y + 8), (cursor, self.seed_rect.bottom - 8))
-        for rect, buttons, value in ((self.radius_rect, self.radius_buttons, str(self.radius)),
-                                     (self.loss_rect, self.loss_buttons, f'{self.message_loss}%')):
+            cursor = self.seed_rect.x + 11 + self.body.size(self.seed_text[-len(seed_label) :])[0]
+            pygame.draw.line(
+                self.screen,
+                GREEN,
+                (cursor, self.seed_rect.y + 8),
+                (cursor, self.seed_rect.bottom - 8),
+            )
+        for rect, buttons, value in (
+            (self.radius_rect, self.radius_buttons, str(self.radius)),
+            (self.loss_rect, self.loss_buttons, f'{self.message_loss}%'),
+        ):
             for label, button in zip(('-', '+'), buttons):
                 self.button(button, label)
             image = self.body.render(value, True, INK)
             self.screen.blit(image, image.get_rect(center=rect.center))
-        start_label = {'vs_bot': 'Play vs bot', 'sandbox': 'Open sandbox', 'test_match': 'Open player windows',
-                       'spectate': 'Watch match', 'preview': 'Preview world'}[self.selected_mode]
+        start_label = {
+            'vs_bot': 'Play vs bot',
+            'sandbox': 'Open sandbox',
+            'test_match': 'Open player windows',
+            'spectate': 'Watch match',
+            'preview': 'Preview world',
+        }[self.selected_mode]
         self.button(self.start_button, start_label + '  [Enter]', primary=True)
         self.button(self.quit_button, 'Quit')
-        self.wrapped(self.error or 'Tab: move focus   Arrows: choose / adjust',
-                     (self.modes_rect.x, self.modes_rect.bottom + 15), width - left * 2,
-                     (156, 63, 53) if self.error else MUTED)
+        self.wrapped(
+            self.error or 'Tab: move focus   Arrows: choose / adjust',
+            (self.modes_rect.x, self.modes_rect.bottom + 15),
+            width - left * 2,
+            (156, 63, 53) if self.error else MUTED,
+        )
         focus_rect = self.focus_rects[self.focus]
         pygame.draw.rect(self.screen, GOLD, focus_rect.inflate(6, 6), 2, border_radius=8)

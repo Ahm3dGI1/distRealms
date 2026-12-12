@@ -15,9 +15,9 @@ WATER = (102, 152, 164)
 
 
 def font(size: int, bold=False, serif=False):
-    family = "georgia" if serif else "segoeui"
-    filename = family + ("b" if bold else "") + ".ttf"
-    path = Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts" / filename
+    family = 'georgia' if serif else 'segoeui'
+    filename = family + ('b' if bold else '') + '.ttf'
+    path = Path(os.environ.get('WINDIR', 'C:/Windows')) / 'Fonts' / filename
     if path.is_file():
         return pygame.font.Font(path, size)
-    return pygame.font.SysFont("dejavuserif" if serif else "dejavusans", size, bold=bold)
+    return pygame.font.SysFont('dejavuserif' if serif else 'dejavusans', size, bold=bold)
