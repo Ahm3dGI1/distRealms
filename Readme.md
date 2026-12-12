@@ -93,7 +93,14 @@ The node network runs inside one simulation at ten ticks per second. The two-pla
 Run the tests after installing `requirements.txt`:
 
 ```powershell
-.\.venv\Scripts\python.exe -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m unittest discover -s tests -t .
+```
+
+Tests are grouped under `tests/` by area: `game`, `reporting`, `multiplayer`, `view`, `app`, and `world`. Shared scenarios stay in `tests/support.py`. To run one group or module:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests/reporting -t .
+.\.venv\Scripts\python.exe -m unittest tests.game.test_captures
 ```
 
 For formatting and lint checks:
